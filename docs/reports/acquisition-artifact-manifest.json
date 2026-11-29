@@ -1,0 +1,117 @@
+[
+  {
+    "path": "docs/reports/T-000-artifacts/checks.json",
+    "bytes": 31192,
+    "sha256": "7849f62a1e8d858e254d89892c66e2c069ba47d0a4267ebefcb69a7fbc27d413"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-audit.stderr.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-audit.stdout.log",
+    "bytes": 48061,
+    "sha256": "6fc94755400cc794c494325182341787be9c9f6861e07c5cc8c4e10a0768b412"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-ci.stderr.log",
+    "bytes": 1037,
+    "sha256": "d64e4adf69cdb4bd4977205db8431dd3ba655a1750219e9c4fd64e368bf3e883"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-ci.stdout.log",
+    "bytes": 29,
+    "sha256": "23940d4e7ab9dd5bf7b51b4455c07da17f5c2b430b980acf98701e800bcb4b98"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-compile.stderr.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-compile.stdout.log",
+    "bytes": 124,
+    "sha256": "f34dc4291b74d0cfb0591247e20bf177bb57cb036ebf0fec2cf8f4d2713043a3"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-test.stderr.log",
+    "bytes": 245,
+    "sha256": "a3d68f8700cf4c3fe8178aebab1c639d0ceba62a7be165140e245d6e38e377a8"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/npm-test.stdout.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/tsc-baseline.stderr.log",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "path": "docs/reports/T-000-artifacts/tsc-baseline.stdout.log",
+    "bytes": 3442,
+    "sha256": "726dc047269e96e8397e122da6374891203768c83cca0fb989eca3fdcad35934"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/01-workbench.png",
+    "bytes": 51703,
+    "sha256": "169b12298637e8baafd4c98e3a13b652d971f315053ecec97e93533082b45409"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/02-selfreview-shell.png",
+    "bytes": 78098,
+    "sha256": "16ec20f7e7bd1f5201649640e10affb2d98d13ae039ce3802992cd1f479aec6a"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/bootstrap-initial.cjs",
+    "bytes": 6032,
+    "sha256": "c4fd3a7e3514878f11ddb3acdaee87e9493f9050c682b2ddef192a9cbf6aa461"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/minimum-bootstrap.cjs",
+    "bytes": 2096,
+    "sha256": "c5ec74fb8c25567fe31e068b4187938c8eceb5c2cbf0cd10d5d3a2ab919ac723"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/minimum-result.json",
+    "bytes": 496,
+    "sha256": "f6f116e04ce90e46ff33cbe6dceda32860bcb7aa9c29780368d83ceb8a2922f0"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/minimum-workbench.png",
+    "bytes": 43809,
+    "sha256": "de2a48b191b623f7c0649c03fc74858675aff8e5ced502da96c3a06b4a163e9f"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/probe.cjs",
+    "bytes": 6032,
+    "sha256": "c4fd3a7e3514878f11ddb3acdaee87e9493f9050c682b2ddef192a9cbf6aa461"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/result.json",
+    "bytes": 4037,
+    "sha256": "5cb48719e5fa1445cb9852042fac82ea568e3d7a650094ea66f683bbbe6747da"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/trust-probe.cjs",
+    "bytes": 1697,
+    "sha256": "281cbc4b7864ef71c2deacb2cbdfaf77512cf520fa3fdfc8b2ec2deeda2cb647"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/verify-video.cjs",
+    "bytes": 1504,
+    "sha256": "0b805851a33bbaa2a2c34bc81160a0cfd14622f3874ae15d443e2395644b66f8"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/video-verification.json",
+    "bytes": 137,
+    "sha256": "373bdc89b98a0b64911627fe1cf82c22ada2d7b66e6e1f86d1c93c3ff5b21be6"
+  },
+  {
+    "path": "docs/reports/ui-feasibility-20261129/video/page@4036c3630d483c7d87552403511e644d.webm",
+    "bytes": 1149934,
+    "sha256": "222070bfa1755159b9c69a3f52a19391747ce3acf59ac6f5cc10237664740c00"
+  }
+]

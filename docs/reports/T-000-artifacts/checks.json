@@ -1,0 +1,691 @@
+[
+  {
+    "check": "npm-ci",
+    "command": [
+      "npm.cmd",
+      "ci",
+      "--no-fund",
+      "--audit=false",
+      "--fetch-timeout=20000",
+      "--fetch-retries=1"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 19.9,
+    "stdoutTail": "\nadded 324 packages in 19s\n",
+    "stderrTail": "npm warn deprecated whatwg-encoding@3.1.1: Use @exodus/bytes instead for a more spec-conformant and faster implementation\nnpm warn deprecated prebuild-install@7.1.3: No longer maintained. Please contact the author of the relevant native addon; alternatives are available.\nnpm warn deprecated glob@11.1.0: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me\nnpm warn install-scripts 3 packages have install scripts not yet covered by allowScripts:\nnpm warn install-scripts   @vscode/vsce-sign@2.0.9 (postinstall: node ./src/postinstall.js)\nnpm warn install-scripts   esbuild@0.28.0 (postinstall: node install.js)\nnpm warn install-scripts   keytar@7.9.0 (install: prebuild-install || npm run build)\nnpm warn install-scripts\nnpm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.\n"
+  },
+  {
+    "check": "npm-audit",
+    "command": [
+      "npm.cmd",
+      "audit",
+      "--json",
+      "--fetch-timeout=20000",
+      "--fetch-retries=1"
+    ],
+    "exitCode": 1,
+    "elapsedSeconds": 21.5,
+    "metadata": {
+      "vulnerabilities": {
+        "info": 0,
+        "low": 1,
+        "moderate": 4,
+        "high": 9,
+        "critical": 2,
+        "total": 16
+      },
+      "dependencies": {
+        "prod": 17,
+        "dev": 341,
+        "optional": 70,
+        "peer": 0,
+        "peerOptional": 0,
+        "total": 357
+      }
+    },
+    "vulnerabilities": [
+      {
+        "name": "@azure/identity",
+        "severity": "high",
+        "direct": false,
+        "range": "4.13.1 - 4.14.0 || 4.15.0-beta.1",
+        "fixAvailable": true,
+        "via": [
+          "@azure/msal-node"
+        ]
+      },
+      {
+        "name": "@azure/msal-node",
+        "severity": "high",
+        "direct": false,
+        "range": "5.0.0-beta.0 - 7.0.2",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "@azure/msal-node",
+            "title": "MSAL Node authorization code flow may disclose parameters to an attacker-controlled endpoint",
+            "range": ">=5.0.0-beta.0 <7.1.0",
+            "url": "https://github.com/advisories/GHSA-xcx6-jx8p-x3h5"
+          }
+        ]
+      },
+      {
+        "name": "@simple-git/argv-parser",
+        "severity": "critical",
+        "direct": false,
+        "range": "<2.0.1",
+        "fixAvailable": {
+          "name": "simple-git",
+          "version": "4.1.0",
+          "isSemVerMajor": true
+        },
+        "via": [
+          {
+            "name": "@simple-git/argv-parser",
+            "title": "simple-git: `VISUAL` editor environment variable is omitted from unsafe editor detection",
+            "range": "<2.0.1",
+            "url": "https://github.com/advisories/GHSA-v5rq-49vh-5v5c"
+          }
+        ]
+      },
+      {
+        "name": "@vscode/vsce",
+        "severity": "moderate",
+        "direct": true,
+        "range": "2.31.1-0 - 2.31.2-1 || 2.32.1-0 - 3.9.2",
+        "fixAvailable": {
+          "name": "@vscode/vsce",
+          "version": "4.1.1",
+          "isSemVerMajor": true
+        },
+        "via": [
+          "glob"
+        ]
+      },
+      {
+        "name": "brace-expansion",
+        "severity": "high",
+        "direct": false,
+        "range": "<=1.1.20 || 3.0.0 - 5.0.11",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via exponential-time expansion of consecutive non-expanding {} groups",
+            "range": "<1.1.16",
+            "url": "https://github.com/advisories/GHSA-3jxr-9vmj-r5cp"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via exponential-time expansion of consecutive non-expanding {} groups",
+            "range": ">=3.0.0 <5.0.7",
+            "url": "https://github.com/advisories/GHSA-3jxr-9vmj-r5cp"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash",
+            "range": "<1.1.17",
+            "url": "https://github.com/advisories/GHSA-mh99-v99m-4gvg"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via unbounded expansion length causing an out-of-memory process crash",
+            "range": ">=4.0.0 <5.0.8",
+            "url": "https://github.com/advisories/GHSA-mh99-v99m-4gvg"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation",
+            "range": ">=4.0.0 <5.0.9",
+            "url": "https://github.com/advisories/GHSA-rgw5-rvv9-x895"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via unbounded intermediate arrays, bypassing the CVE-2026-14257 mitigation",
+            "range": "<1.1.18",
+            "url": "https://github.com/advisories/GHSA-rgw5-rvv9-x895"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+            "range": "<1.1.21",
+            "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: Quadratic-time expansion of the `{a},b}` rewrite causes CPU denial of service",
+            "range": ">=4.0.0 <5.0.12",
+            "url": "https://github.com/advisories/GHSA-q2hr-2g5m-vwhr"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+            "range": "<1.1.20",
+            "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via uncontrolled recursion on nested brace groups causing stack exhaustion",
+            "range": ">=4.0.0 <5.0.11",
+            "url": "https://github.com/advisories/GHSA-qhr7-859c-m2p7"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+            "range": "<1.1.19",
+            "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p"
+          },
+          {
+            "name": "brace-expansion",
+            "title": "brace-expansion: DoS via uncontrolled recursion in parseCommaParts causing stack exhaustion",
+            "range": ">=4.0.0 <5.0.10",
+            "url": "https://github.com/advisories/GHSA-6j4f-fj2g-mc7p"
+          }
+        ]
+      },
+      {
+        "name": "esbuild",
+        "severity": "low",
+        "direct": true,
+        "range": "0.27.3 - 0.28.0",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "esbuild",
+            "title": "esbuild allows arbitrary file read when running the development server on Windows",
+            "range": ">=0.27.3 <0.28.1",
+            "url": "https://github.com/advisories/GHSA-g7r4-m6w7-qqqr"
+          }
+        ]
+      },
+      {
+        "name": "fast-uri",
+        "severity": "high",
+        "direct": false,
+        "range": "3.0.0 - 3.1.8",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to host confusion via literal backslash authority delimiter",
+            "range": ">=3.0.0 <=3.1.3",
+            "url": "https://github.com/advisories/GHSA-v2hh-gcrm-f6hx"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to host confusion via backslash authority introducer",
+            "range": ">=3.0.0 <3.1.5",
+            "url": "https://github.com/advisories/GHSA-7p8r-x3mc-p8w7"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to server-side request forgery via malformed IPv6 normalization",
+            "range": ">=3.0.0 <3.1.6",
+            "url": "https://github.com/advisories/GHSA-f65p-4m7j-42xc"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to server-side request forgery via repeated hostname percent-decoding",
+            "range": ">=3.1.2 <3.1.6",
+            "url": "https://github.com/advisories/GHSA-fph4-wmhf-6fwf"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to host confusion via percent-encoded scheme normalization",
+            "range": ">=3.0.0 <3.1.6",
+            "url": "https://github.com/advisories/GHSA-jqff-g426-hqxp"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to host confusion via failed IDN canonicalization",
+            "range": ">=3.0.0 <3.1.3",
+            "url": "https://github.com/advisories/GHSA-4c8g-83qw-93j6"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to authority injection via an unvalidated port in serialize",
+            "range": ">=3.0.0 <3.1.7",
+            "url": "https://github.com/advisories/GHSA-qw65-cvwx-89v3"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to inconsistent host case normalization via percent-encoded octets",
+            "range": ">=3.0.0 <3.1.8",
+            "url": "https://github.com/advisories/GHSA-hrr3-gc8f-f4qj"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to URI scheme spoofing via percent-encoded scheme decoding",
+            "range": ">=3.0.0 <3.1.9",
+            "url": "https://github.com/advisories/GHSA-w74x-v6f9-j3xg"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to improper path equivalence in relative reference normalization",
+            "range": ">=3.0.0 <3.1.9",
+            "url": "https://github.com/advisories/GHSA-xhq7-xmqj-769h"
+          },
+          {
+            "name": "fast-uri",
+            "title": "fast-uri vulnerable to scheme injection via an unescaped first-segment colon in suffix references",
+            "range": ">=3.0.0 <3.1.9",
+            "url": "https://github.com/advisories/GHSA-333x-w4r6-6crp"
+          }
+        ]
+      },
+      {
+        "name": "form-data",
+        "severity": "high",
+        "direct": false,
+        "range": "4.0.0 - 4.0.5",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "form-data",
+            "title": "form-data: CRLF injection in form-data via unescaped multipart field names and filenames",
+            "range": ">=4.0.0 <4.0.6",
+            "url": "https://github.com/advisories/GHSA-hmw2-7cc7-3qxx"
+          }
+        ]
+      },
+      {
+        "name": "glob",
+        "severity": "moderate",
+        "direct": false,
+        "range": "9.0.0 - 14.0.1",
+        "fixAvailable": {
+          "name": "@vscode/vsce",
+          "version": "4.1.1",
+          "isSemVerMajor": true
+        },
+        "via": [
+          {
+            "name": "glob",
+            "title": "Glob: AbortSignal cancellation bypass allows post-timeout filesystem traversal",
+            "range": ">=9.0.0 <=14.0.1",
+            "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4"
+          },
+          "minimatch"
+        ]
+      },
+      {
+        "name": "js-yaml",
+        "severity": "high",
+        "direct": false,
+        "range": "4.0.0 - 4.3.1",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "js-yaml",
+            "title": "JS-YAML: Quadratic-complexity DoS in merge key handling via repeated aliases",
+            "range": ">=4.0.0 <=4.1.1",
+            "url": "https://github.com/advisories/GHSA-h67p-54hq-rp68"
+          },
+          {
+            "name": "js-yaml",
+            "title": "js-yaml: YAML merge-key chains can force quadratic CPU consumption",
+            "range": ">=4.0.0 <4.3.0",
+            "url": "https://github.com/advisories/GHSA-52cp-r559-cp3m"
+          },
+          {
+            "name": "js-yaml",
+            "title": "JS-YAML: Quadratic CPU consumption in !!omap resolution (3.x and 4.x) \u2014 CVE-2026-59870 fix not backported",
+            "range": ">=4.0.0 <4.3.1",
+            "url": "https://github.com/advisories/GHSA-5p4m-2wfm-xmqj"
+          },
+          {
+            "name": "js-yaml",
+            "title": "js-yaml: maxTotalMergeKeys does not limit CPU use for empty merge sources",
+            "range": ">=4.0.0 <4.3.2",
+            "url": "https://github.com/advisories/GHSA-2883-xcg3-v3hh"
+          }
+        ]
+      },
+      {
+        "name": "linkify-it",
+        "severity": "high",
+        "direct": false,
+        "range": "<=5.0.1",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "linkify-it",
+            "title": "linkify-it: Quadratic-complexity DoS via the `mailto:` validator scan-loop on attacker text",
+            "range": "<=5.0.1",
+            "url": "https://github.com/advisories/GHSA-v245-v573-v5vm"
+          }
+        ]
+      },
+      {
+        "name": "markdown-it",
+        "severity": "high",
+        "direct": false,
+        "range": "<=14.3.2",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "markdown-it",
+            "title": "markdown-it: Quadratic complexity in smartquotes with unmatched closing quotes",
+            "range": "<14.3.2",
+            "url": "https://github.com/advisories/GHSA-r7fv-28h4-cvq7"
+          },
+          {
+            "name": "markdown-it",
+            "title": "markdown-it: Quadratic-time denial of service in inline HTML parsing with html enabled",
+            "range": "<14.3.3",
+            "url": "https://github.com/advisories/GHSA-vfgh-jcmw-g37q"
+          },
+          {
+            "name": "markdown-it",
+            "title": "markdown-it: Quadratic-time rendering of a single multi-line link reference definition with default options (regression since 14.0)",
+            "range": ">=14.1.0 <14.3.3",
+            "url": "https://github.com/advisories/GHSA-gfr2-rv44-r23c"
+          },
+          {
+            "name": "markdown-it",
+            "title": "markdown-it linkify: true has two quadratic paths, so a few hundred KB of markdown blocks the event loop for tens of seconds",
+            "range": "<14.3.1",
+            "url": "https://github.com/advisories/GHSA-253c-mchw-3w2r"
+          }
+        ]
+      },
+      {
+        "name": "minimatch",
+        "severity": "moderate",
+        "direct": false,
+        "range": "7.0.0 - 11.0.0",
+        "fixAvailable": {
+          "name": "@vscode/vsce",
+          "version": "4.1.1",
+          "isSemVerMajor": true
+        },
+        "via": [
+          {
+            "name": "minimatch",
+            "title": "minimatch has potential denial of service via globparts amplification",
+            "range": ">=7.0.0 <11.0.1",
+            "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249"
+          }
+        ]
+      },
+      {
+        "name": "qs",
+        "severity": "moderate",
+        "direct": false,
+        "range": "2.2.5 - 6.16.0",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "qs",
+            "title": "qs array-limit bypass via bracket-key comma parsing",
+            "range": ">=6.14.2 <=6.15.3",
+            "url": "https://github.com/advisories/GHSA-x5fp-wj9c-mxmx"
+          },
+          {
+            "name": "qs",
+            "title": "qs: Denial of Service via Attacker Controlled isBuffer",
+            "range": ">=2.2.5 <6.16.0",
+            "url": "https://github.com/advisories/GHSA-4mjr-xmp4-gh2g"
+          },
+          {
+            "name": "qs",
+            "title": "qs : qs.stringify with arrayFormat 'comma' throws an uncaught TypeError on array elements carrying a non-callable own toString (DoS)",
+            "range": ">=6.7.0 <=6.16.0",
+            "url": "https://github.com/advisories/GHSA-6pq8-jhm2-2vcw"
+          }
+        ]
+      },
+      {
+        "name": "simple-git",
+        "severity": "critical",
+        "direct": true,
+        "range": "<=4.0.1",
+        "fixAvailable": {
+          "name": "simple-git",
+          "version": "4.1.0",
+          "isSemVerMajor": true
+        },
+        "via": [
+          "@simple-git/argv-parser",
+          {
+            "name": "simple-git",
+            "title": "simple-git unsafe-operation guard does not block trailer command configuration",
+            "range": ">=3.15.0 <4.0.1",
+            "url": "https://github.com/advisories/GHSA-x6jw-m9v5-85vh"
+          },
+          {
+            "name": "simple-git",
+            "title": "simple-git allows command execution through unblocked Git configuration includes",
+            "range": "<=3.36.0",
+            "url": "https://github.com/advisories/GHSA-g4wm-2vf7-vfgr"
+          },
+          {
+            "name": "simple-git",
+            "title": "simple-git: unsafe-operations plugin bypass via git long-option abbreviation (--receive-p/--exe) -> command execution (residual of CVE-2026-28291)",
+            "range": "<=3.36.0",
+            "url": "https://github.com/advisories/GHSA-858h-whjf-mvg5"
+          }
+        ]
+      },
+      {
+        "name": "undici",
+        "severity": "high",
+        "direct": false,
+        "range": "7.0.0 - 7.30.0",
+        "fixAvailable": true,
+        "via": [
+          {
+            "name": "undici",
+            "title": "undici vulnerable to TLS certificate validation bypass via dropped requestTls in SOCKS5 ProxyAgent",
+            "range": ">=7.23.0 <7.28.0",
+            "url": "https://github.com/advisories/GHSA-vmh5-mc38-953g"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to HTTP header injection via Set-Cookie percent-decoding",
+            "range": ">=7.0.0 <7.28.0",
+            "url": "https://github.com/advisories/GHSA-p88m-4jfj-68fv"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to cross-origin request routing via SOCKS5 proxy pool reuse",
+            "range": ">=7.23.0 <7.28.0",
+            "url": "https://github.com/advisories/GHSA-hm92-r4w5-c3mj"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Set-Cookie SameSite attribute downgrade via permissive substring matching",
+            "range": ">=7.0.0 <7.28.0",
+            "url": "https://github.com/advisories/GHSA-g8m3-5g58-fq7m"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to cross-user information disclosure via shared cache whitespace bypass",
+            "range": ">=7.0.0 <7.28.0",
+            "url": "https://github.com/advisories/GHSA-pr7r-676h-xcf6"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to downstream response desynchronization via retry interceptor",
+            "range": ">=7.0.0 <7.29.0",
+            "url": "https://github.com/advisories/GHSA-8xcm-r25x-g524"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to cross-user information disclosure and parse-time crash via degenerate private cache directives",
+            "range": ">=7.0.0 <7.29.0",
+            "url": "https://github.com/advisories/GHSA-4cwx-7wf7-3272"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to CRLF Injection via blob-like body 'type' property",
+            "range": ">=7.0.0 <7.29.0",
+            "url": "https://github.com/advisories/GHSA-m8rv-5g2x-5cg5"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to cross-user information disclosure via whitespace around equals in Cache-Control directives",
+            "range": ">=7.0.0 <7.29.0",
+            "url": "https://github.com/advisories/GHSA-jr45-8vmc-qm54"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to cookie attribute injection via unsanitized domain and unparsed setCookie fields",
+            "range": ">=7.0.0 <7.29.0",
+            "url": "https://github.com/advisories/GHSA-v3r7-h72x-cjcm"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to HTTP response queue poisoning via keep-alive socket reuse",
+            "range": ">=7.0.0 <7.28.0",
+            "url": "https://github.com/advisories/GHSA-35p6-xmwp-9g52"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via orphaned RetryHandler response body",
+            "range": ">=7.11.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-pmjh-fq2x-6v4x"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to downstream response splitting via retry interceptor",
+            "range": ">=7.0.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-r53p-7pc4-xj5r"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via unrequested WebSocket subprotocol",
+            "range": ">=7.0.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-rfgv-xxqx-mfg5"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via unbounded decompression of compressed responses",
+            "range": ">=7.15.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-3xpg-4rpp-hhhm"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to cross-user cookie disclosure via Set-Cookie caching in shared caches",
+            "range": ">=7.0.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-2jfj-6hjv-fm6j"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to response truncation via oversized chunked responses in the dump interceptor",
+            "range": ">=7.1.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-2gqq-gqf2-x968"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to TLS certificate validation bypass via dropped connect options in BalancedPool",
+            "range": ">=7.24.1 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-w293-vg96-wgc3"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to caching and replay of unsafe HTTP method responses",
+            "range": ">=7.0.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-8436-99hf-9mmv"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via WebSocketStream unclean close",
+            "range": ">=7.0.0 <7.29.1",
+            "url": "https://github.com/advisories/GHSA-rx4f-c7p8-82vq"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via unbounded memory in the EventSource parser",
+            "range": ">=7.0.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-4qv8-2p9j-2685"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Subresource Integrity bypass via non-lowercase algorithm tokens",
+            "range": ">=7.15.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-f72v-6w45-q472"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via unhandled error on excessive content-encodings",
+            "range": ">=7.18.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-xjj6-f33q-929c"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to cache poisoning and cross-user disclosure via cross-origin redirects",
+            "range": ">=7.0.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-4w7w-5xrc-9h26"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to TLS certificate validation bypass via dropped tls options in Agent",
+            "range": ">=7.0.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-2m5v-pch6-74hx"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via TLS 1.2 certificate-changing renegotiation",
+            "range": ">=7.0.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-qrxm-fqhp-jwvm"
+          },
+          {
+            "name": "undici",
+            "title": "undici WebSocket client vulnerable to Denial of Service via unbounded automatic PONG buffering",
+            "range": ">=7.0.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-9fm3-97px-rjf6"
+          },
+          {
+            "name": "undici",
+            "title": "undici vulnerable to Denial of Service via unhandled exception in the decompress interceptor",
+            "range": ">=7.15.0 <7.30.1",
+            "url": "https://github.com/advisories/GHSA-55wc-3pg8-jfw6"
+          },
+          {
+            "name": "undici",
+            "title": "undici WebSocket client vulnerable to denial of service via fragment count bypass",
+            "range": ">=7.0.0 <7.28.0",
+            "url": "https://github.com/advisories/GHSA-vxpw-j846-p89q"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "check": "npm-compile",
+    "command": [
+      "npm.cmd",
+      "run",
+      "compile"
+    ],
+    "exitCode": 0,
+    "elapsedSeconds": 0.85,
+    "stdoutTail": "\n> selfreview@0.1.3 compile\n> node esbuild.js --production\n\n\u2705 Extension build succeeded\n\u2705 Webview build succeeded\n",
+    "stderrTail": ""
+  },
+  {
+    "check": "tsc-baseline",
+    "command": [
+      "npx.cmd",
+      "--no-install",
+      "tsc",
+      "--noEmit"
+    ],
+    "exitCode": 2,
+    "elapsedSeconds": 3.8,
+    "stdoutTail": "src/services/AiReviewService.ts(195,31): error TS18046: 'data' is of type 'unknown'.\nsrc/webview/App.tsx(69,11): error TS2304: Cannot find name 'alert'.\nsrc/webview/App.tsx(75,5): error TS2304: Cannot find name 'window'.\nsrc/webview/App.tsx(76,18): error TS2304: Cannot find name 'window'.\nsrc/webview/App.tsx(124,19): error TS2304: Cannot find name 'prompt'.\nsrc/webview/App.tsx(259,39): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/App.tsx(264,39): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/App.tsx(350,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/App.tsx(351,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/App.tsx(354,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/App.tsx(355,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/App.tsx(379,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/App.tsx(382,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/components/Activity.tsx(19,9): error TS2304: Cannot find name 'confirm'.\nsrc/webview/components/Activity.tsx(28,19): error TS2304: Cannot find name 'prompt'.\nsrc/webview/components/DiffView.tsx(61,9): error TS2304: Cannot find name 'confirm'.\nsrc/webview/components/DiffView.tsx(122,39): error TS2339: Property 'value' does not exist on type 'EventTarget & HTMLSelectElement'.\nsrc/webview/components/DiffView.tsx(226,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.\nsrc/webview/components/DiffView.tsx(229,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.\nsrc/webview/components/DiffView.tsx(335,63): error TS2339: Property 'querySelector' does not exist on type 'EventTarget & HTMLDivElement'.\nsrc/webview/components/DiffView.tsx(336,48): error TS2812: Property 'style' does not exist on type 'HTMLElement'. Try changing the 'lib' compiler option to include 'dom'.\nsrc/webview/components/DiffView.tsx(338,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.\nsrc/webview/components/DiffView.tsx(342,63): error TS2339: Property 'querySelector' does not exist on type 'EventTarget & HTMLDivElement'.\nsrc/webview/components/DiffView.tsx(343,48): error TS2812: Property 'style' does not exist on type 'HTMLElement'. Try changing the 'lib' compiler option to include 'dom'.\nsrc/webview/components/DiffView.tsx(345,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.\nsrc/webview/components/DiffView.tsx(406,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/components/DiffView.tsx(409,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.\nsrc/webview/components/DiffView.tsx(556,78): error TS2339: Property 'value' does not exist on type 'EventTarget & HTMLTextAreaElement'.\nsrc/webview/index.tsx(5,34): error TS2584: Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'.\n",
+    "stderrTail": ""
+  },
+  {
+    "check": "npm-test",
+    "command": [
+      "npm.cmd",
+      "test"
+    ],
+    "exitCode": 1,
+    "elapsedSeconds": 0.4,
+    "stdoutTail": "",
+    "stderrTail": "npm error Missing script: \"test\"\nnpm error\nnpm error To see a list of scripts, run:\nnpm error   npm run\nnpm error A complete log of this run can be found in: C:\\Users\\bagma\\AppData\\Local\\npm-cache\\_logs\\2026-11-29T12_39_38_346Z-debug-0.log\n"
+  }
+]

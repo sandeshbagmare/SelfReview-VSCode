@@ -1,0 +1,29 @@
+src/services/AiReviewService.ts(195,31): error TS18046: 'data' is of type 'unknown'.
+src/webview/App.tsx(69,11): error TS2304: Cannot find name 'alert'.
+src/webview/App.tsx(75,5): error TS2304: Cannot find name 'window'.
+src/webview/App.tsx(76,18): error TS2304: Cannot find name 'window'.
+src/webview/App.tsx(124,19): error TS2304: Cannot find name 'prompt'.
+src/webview/App.tsx(259,39): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/App.tsx(264,39): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/App.tsx(350,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/App.tsx(351,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/App.tsx(354,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/App.tsx(355,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/App.tsx(379,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/App.tsx(382,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/components/Activity.tsx(19,9): error TS2304: Cannot find name 'confirm'.
+src/webview/components/Activity.tsx(28,19): error TS2304: Cannot find name 'prompt'.
+src/webview/components/DiffView.tsx(61,9): error TS2304: Cannot find name 'confirm'.
+src/webview/components/DiffView.tsx(122,39): error TS2339: Property 'value' does not exist on type 'EventTarget & HTMLSelectElement'.
+src/webview/components/DiffView.tsx(226,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.
+src/webview/components/DiffView.tsx(229,33): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.
+src/webview/components/DiffView.tsx(335,63): error TS2339: Property 'querySelector' does not exist on type 'EventTarget & HTMLDivElement'.
+src/webview/components/DiffView.tsx(336,48): error TS2812: Property 'style' does not exist on type 'HTMLElement'. Try changing the 'lib' compiler option to include 'dom'.
+src/webview/components/DiffView.tsx(338,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.
+src/webview/components/DiffView.tsx(342,63): error TS2339: Property 'querySelector' does not exist on type 'EventTarget & HTMLDivElement'.
+src/webview/components/DiffView.tsx(343,48): error TS2812: Property 'style' does not exist on type 'HTMLElement'. Try changing the 'lib' compiler option to include 'dom'.
+src/webview/components/DiffView.tsx(345,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLDivElement'.
+src/webview/components/DiffView.tsx(406,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/components/DiffView.tsx(409,53): error TS2339: Property 'style' does not exist on type 'EventTarget & HTMLButtonElement'.
+src/webview/components/DiffView.tsx(556,78): error TS2339: Property 'value' does not exist on type 'EventTarget & HTMLTextAreaElement'.
+src/webview/index.tsx(5,34): error TS2584: Cannot find name 'document'. Do you need to change your target library? Try changing the 'lib' compiler option to include 'dom'.
