@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { once } from "node:events";
 import {
   mkdtemp,
   mkdir,
@@ -11,13 +12,17 @@ import {
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
 
 type Report = { status: string; error?: string; [key: string]: unknown };
-const { finishIntegrationReport } = createRequire(import.meta.url)(
-  "../integration/reporting.js",
-) as {
+const { closeIntegrationApplication, finishIntegrationReport } = createRequire(
+  import.meta.url,
+)("../integration/reporting.js") as {
+  closeIntegrationApplication(
+    app: { close(): Promise<void> } | undefined,
+    child: ChildProcess | undefined,
+  ): Promise<void>;
   finishIntegrationReport(
     report: Report,
     operations: {
@@ -28,6 +33,33 @@ const { finishIntegrationReport } = createRequire(import.meta.url)(
     },
   ): Promise<Report>;
 };
+
+async function neutralChild() {
+  const child = spawn(
+    process.execPath,
+    [
+      "-e",
+      "process.on('message', code => process.exit(code)); process.send('ready');",
+    ],
+    { stdio: ["ignore", "ignore", "ignore", "ipc"], windowsHide: true },
+  );
+  await once(child, "message");
+  return child;
+}
+
+async function exitChild(child: ChildProcess, code: number) {
+  const exited = once(child, "exit");
+  child.send(code);
+  await exited;
+}
+
+async function stopChild(child: ChildProcess) {
+  if (child.exitCode === null && child.signalCode === null) {
+    const exited = once(child, "exit");
+    child.kill();
+    await exited;
+  }
+}
 
 async function reportingFixture() {
   const temporary = await mkdtemp(join(tmpdir(), "selfreview-finalizer-test-"));
@@ -43,6 +75,116 @@ async function reportingFixture() {
     },
   };
 }
+
+it.each([0, 7, "SIGTERM"] as const)(
+  "finalizes an exited child with termination %s after its application handle is disposed",
+  async (termination) => {
+    const child = await neutralChild();
+    const { temporary, root, output, persist } = await reportingFixture();
+    try {
+      if (termination === "SIGTERM") await stopChild(child);
+      else await exitChild(child, termination);
+      const app = {
+        process() {
+          throw new Error("disposed application handle");
+        },
+        async close() {
+          throw new Error("must not close an exited application");
+        },
+      };
+      const report: Report =
+        termination === 0
+          ? { status: "passed" }
+          : { status: "failed", error: "Real extension-host suite failed" };
+      const result = await finishIntegrationReport(report, {
+        root,
+        close: () => closeIntegrationApplication(app, child),
+        remove: (value) => rm(value, { recursive: true }),
+        persist,
+      });
+      expect(result.status).toBe(termination === 0 ? "passed" : "failed");
+      expect(result.cleanupErrors).toBeUndefined();
+      if (termination === 0) {
+        expect(result.fixtureCleanup).toBe("removed-test-owned-temp-root");
+        await expect(stat(root)).rejects.toMatchObject({ code: "ENOENT" });
+      } else {
+        expect(result.error).toBe("Real extension-host suite failed");
+        expect(result.retainedOwnedRoot).toBe(root);
+        expect((await stat(root)).isDirectory()).toBe(true);
+      }
+      expect(JSON.parse(await readFile(output, "utf8"))).toEqual(result);
+    } finally {
+      await stopChild(child);
+      await rm(temporary, { recursive: true, force: true });
+    }
+  },
+);
+
+it("closes a still-running owned child before removing its fixture", async () => {
+  const child = await neutralChild();
+  const { temporary, root, output, persist } = await reportingFixture();
+  try {
+    const result = await finishIntegrationReport(
+      { status: "passed" },
+      {
+        root,
+        close: () =>
+          closeIntegrationApplication(
+            { close: () => exitChild(child, 0) },
+            child,
+          ),
+        remove: async (value) => {
+          expect(child.exitCode).toBe(0);
+          await rm(value, { recursive: true });
+        },
+        persist,
+      },
+    );
+    expect(result.status).toBe("passed");
+    expect(child.exitCode).toBe(0);
+    await expect(stat(root)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(JSON.parse(await readFile(output, "utf8"))).toEqual(result);
+  } finally {
+    await stopChild(child);
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+it.each([false, true])(
+  "retains genuine close failures when child exit during close is %s",
+  async (exits) => {
+    const child = await neutralChild();
+    const { temporary, root, output, persist } = await reportingFixture();
+    try {
+      const app = {
+        async close() {
+          if (exits) await exitChild(child, 0);
+          throw new Error("native process close failed");
+        },
+      };
+      const result = await finishIntegrationReport(
+        { status: "passed" },
+        {
+          root,
+          close: () => closeIntegrationApplication(app, child),
+          remove: (value) => rm(value, { recursive: true }),
+          persist,
+        },
+      );
+      expect(result.status).toBe("failed");
+      expect(result.error).toBe("native process close failed");
+      expect(result.cleanupErrors).toEqual([
+        { phase: "close", error: "native process close failed" },
+      ]);
+      expect(result.retainedOwnedRoot).toBe(root);
+      expect((await stat(root)).isDirectory()).toBe(true);
+      expect(JSON.parse(await readFile(output, "utf8"))).toEqual(result);
+    } finally {
+      await stopChild(child);
+      await rm(temporary, { recursive: true, force: true });
+    }
+  },
+);
 
 async function resultFiles(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true }).catch(

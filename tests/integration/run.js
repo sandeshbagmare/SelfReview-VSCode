@@ -6,7 +6,10 @@ const { spawnSync } = require("node:child_process");
 const { _electron } = require("playwright");
 const esbuild = require("esbuild");
 const { createGitFixture } = require("../fixtures/git");
-const { finishIntegrationReport } = require("./reporting");
+const {
+  closeIntegrationApplication,
+  finishIntegrationReport,
+} = require("./reporting");
 
 async function main() {
   const repository = path.resolve(__dirname, "../..");
@@ -55,6 +58,7 @@ async function main() {
   };
   let root;
   let app;
+  let child;
   let page;
   try {
     await fs.mkdir(artifacts, { recursive: true });
@@ -125,6 +129,7 @@ async function main() {
       args: [...commonArgs, fixture],
       env: fixtureEnv,
     });
+    child = app.process();
     page = await app.firstWindow();
     await page.waitForFunction(
       () => document.title.includes("fixture"),
@@ -135,6 +140,7 @@ async function main() {
     await trustGeneratedFixture(page, app, profile, report);
     await app.close();
     app = undefined;
+    child = undefined;
     app = await _electron.launch({
       executablePath: runtime.executablePath,
       chromiumSandbox: true,
@@ -147,6 +153,7 @@ async function main() {
         SELFREVIEW_INTEGRATION_CONTROL: control,
       },
     });
+    child = app.process();
     const window = await app.firstWindow();
     page = window;
     await window.waitForFunction(
@@ -169,7 +176,6 @@ async function main() {
     if (!ready.trusted)
       await trustGeneratedFixture(window, app, profile, report);
     await fs.writeFile(control, JSON.stringify({ launchValidated: true }));
-    const child = app.process();
     const exitCode = await new Promise((accept, reject) => {
       const timeout = setTimeout(
         () => reject(new Error("Extension-host protocol did not finish")),
@@ -217,15 +223,7 @@ async function main() {
   } finally {
     await finishIntegrationReport(report, {
       root,
-      close: async () => {
-        if (app && app.process().exitCode === null) {
-          try {
-            await app.close();
-          } catch (error) {
-            if (app.process().exitCode === null) throw error;
-          }
-        }
-      },
+      close: () => closeIntegrationApplication(app, child),
       remove: async (ownedRoot) => {
         await fs.rm(ownedRoot, {
           recursive: true,

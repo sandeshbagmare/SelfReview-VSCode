@@ -2,6 +2,12 @@ function failureMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+/** Uses retained process state after Playwright disposes the application handle. */
+async function closeIntegrationApplication(app, child) {
+  if (app && (!child || (child.exitCode === null && child.signalCode === null)))
+    await app.close();
+}
+
 /** Finalizes only test-owned resources and preserves the first failure. */
 async function finishIntegrationReport(
   report,
@@ -40,4 +46,4 @@ async function finishIntegrationReport(
   }
   return report;
 }
-module.exports = { finishIntegrationReport };
+module.exports = { closeIntegrationApplication, finishIntegrationReport };
