@@ -4,7 +4,7 @@ The original source history and canonical T-000/T-001 task branches are availabl
 
 | ID | Phase | Task | Feature IDs | Slot | Branch | State | Depends on | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| T-000 | 0 | Acquire existing source and toolchain | none | 2 | feature/T-000-source | In test | none | Clone original history; inspect clean status, manifest, licence and lockfile; install pinned audited dependencies. Preserve all user work. |
+| T-000 | 0 | Acquire existing source and toolchain | none | 2 | feature/T-000-source | Verified | none | Clone original history; inspect clean status, manifest, licence and lockfile; install pinned audited dependencies. Preserve all user work. |
 | T-001 | 0 | Strict host/webview foundation and contracts | none | 2 | feature/T-001-foundation | In review | T-000 | Svelte webview activates; strict TS, lint, format, CSP and validated messages; GitService, RemoteProvider and v2 schema contracts merged. |
 | T-002 | 0 | Four-layer test harness and CI | none | 10 | feature/T-002-harness | Backlog | T-001 | Unit coverage 85% overall and 95% diff/staging/export; official host runner; Electron/browser artifacts; 3 OS and latest/min VS Code CI matrix. |
 | T-003 | 1 | Git repository detection and review scopes | 27,28,38 | 3 | feature/T-003-scopes | Backlog | T-001,T-002 | Working/staged/commit/range/branch scopes match Git in throwaway repos, including empty HEAD, unicode, worktrees and multi-root isolation. |
