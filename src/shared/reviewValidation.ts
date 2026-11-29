@@ -2,6 +2,7 @@ import { err, ok, type Result } from "./result";
 import type { ReviewAnchor, ReviewOperation } from "./review";
 import {
   boundedString,
+  isStringEnum,
   exactKeys,
   isId,
   isRecord,
@@ -29,12 +30,12 @@ export const reviewTags = [
 const validTags = (value: unknown): boolean =>
   Array.isArray(value) &&
   value.length <= 6 &&
-  value.every((tag) => reviewTags.includes(tag)) &&
+  value.every((tag) => isStringEnum(tag, reviewTags)) &&
   new Set(value).size === value.length;
 const validBody = (value: unknown): boolean =>
   boundedString(value, 64 * 1024) && value.trim().length > 0;
 const validSeverity = (value: unknown): boolean =>
-  severities.includes(value as (typeof severities)[number]);
+  isStringEnum(value, severities);
 
 /** Validates portable anchors without interpreting them as filesystem paths. */
 export function validAnchor(value: unknown): value is ReviewAnchor {
@@ -64,7 +65,7 @@ export function validAnchor(value: unknown): value is ReviewAnchor {
     value.startLine > 0 &&
     value.endLine >= value.startLine &&
     boundedString(value.contextHash, 4096) &&
-    ["current", "outdated", "unmapped"].includes(String(value.mapping)) &&
+    isStringEnum(value.mapping, ["current", "outdated", "unmapped"]) &&
     (value.snapshotId === undefined || isId(value.snapshotId)) &&
     (value.blobOid === undefined || isId(value.blobOid))
   );

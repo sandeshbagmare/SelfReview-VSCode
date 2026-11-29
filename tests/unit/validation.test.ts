@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseRequestEnvelope } from "../../src/shared/protocol";
 import { parseReviewSession } from "../../src/store/schema";
+import { parseReviewOperation } from "../../src/shared/reviewValidation";
 
 const timestamp = "2026-11-29T00:00:00.000Z";
 const comment = {
@@ -196,3 +197,195 @@ describe("request validation trust boundary", () => {
     ).toBe(false);
   });
 });
+
+const locator = (origin = "https://example.test") => ({
+  repository: {
+    provider: "github",
+    origin,
+    namespace: ["owner"],
+    name: "repo",
+  },
+  number: 1,
+});
+
+describe("strict JSON enum types", () => {
+  const cases = [
+    ["diff.content", { snapshotId: "s1", fileId: "f1", side: ["old"] }],
+    [
+      "git.planPatch",
+      {
+        snapshotId: "s1",
+        selection: {
+          fileId: "f1",
+          hunkId: "h1",
+          firstChange: 0,
+          lastChange: 0,
+        },
+        operation: ["stage"],
+      },
+    ],
+    [
+      "description.push",
+      {
+        locator: locator(),
+        markdown: "",
+        expected: { token: "r1", mode: ["conditional"] },
+      },
+    ],
+    ["export.create", { sessionId: "s1", format: ["markdown"] }],
+    ["viewer.open", { mode: ["owner"] }],
+    [
+      "description.pull",
+      {
+        locator: {
+          ...locator(),
+          repository: { ...locator().repository, provider: ["github"] },
+        },
+      },
+    ],
+  ] as const;
+  it.each(cases)("rejects array-valued %s enums", (type, payload) => {
+    expect(parseRequestEnvelope(request(type, payload))).toMatchObject({
+      ok: false,
+      error: { code: "invalidInput" },
+    });
+  });
+  it.each([{ toString: null }, { toString: "owner" }])(
+    "never coerces plain JSON objects to enum strings",
+    (mode) => {
+      expect(() =>
+        parseRequestEnvelope(request("viewer.open", { mode })),
+      ).not.toThrow();
+      expect(parseRequestEnvelope(request("viewer.open", { mode })).ok).toBe(
+        false,
+      );
+    },
+  );
+  it("rejects a non-string stored sync state", () => {
+    expect(
+      parseReviewSession({
+        ...session,
+        description: { ...session.description, syncState: ["unpaired"] },
+      }).ok,
+    ).toBe(false);
+    expect(() =>
+      parseReviewSession({
+        ...session,
+        description: { ...session.description, syncState: { toString: null } },
+      }),
+    ).not.toThrow();
+  });
+  it("rejects non-string operation anchor mappings without coercion", () => {
+    const operation = {
+      type: "thread.add",
+      anchor: {
+        kind: "range",
+        path: "src/example.ts",
+        side: "new",
+        startLine: 1,
+        endLine: 1,
+        contextHash: "hash",
+        mapping: ["current"],
+      },
+      severity: "minor",
+      tags: [],
+      body: "Review",
+    };
+    expect(parseReviewOperation(operation).ok).toBe(false);
+    expect(() =>
+      parseReviewOperation({
+        ...operation,
+        anchor: { ...operation.anchor, mapping: { toString: null } },
+      }),
+    ).not.toThrow();
+  });
+});
+
+describe("bounded transport metadata", () => {
+  it("rejects a 17 MiB remote origin with a sizeLimit before URL parsing", () => {
+    expect(
+      parseRequestEnvelope(
+        request("description.pull", {
+          locator: locator("https://" + "a".repeat(17 * 1024 * 1024) + ".test"),
+        }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
+  });
+  it("accepts exactly 2048 UTF-8 bytes of origin and rejects the next byte", () => {
+    const origin = "https://" + "a".repeat(2035) + ".test";
+    expect(
+      parseRequestEnvelope(
+        request("description.pull", { locator: locator(origin) }),
+      ).ok,
+    ).toBe(true);
+    expect(
+      parseRequestEnvelope(
+        request("description.pull", { locator: locator(origin + "a") }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
+  });
+  it("bounds namespace segment bytes as well as namespace path bytes", () => {
+    const value = locator();
+    expect(
+      parseRequestEnvelope(
+        request("description.pull", {
+          locator: {
+            ...value,
+            repository: {
+              ...value.repository,
+              namespace: ["\u00e9".repeat(129)],
+            },
+          },
+        }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
+    expect(
+      parseRequestEnvelope(
+        request("description.pull", {
+          locator: {
+            ...value,
+            repository: {
+              ...value.repository,
+              namespace: Array(17).fill("a".repeat(256)),
+            },
+          },
+        }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
+  });
+  it("preserves the full 1 MiB description allowance inside bounded framing", () => {
+    expect(
+      parseRequestEnvelope(
+        request("description.push", {
+          locator: locator(),
+          markdown: "x".repeat(1024 * 1024),
+          expected: { token: "r1", mode: "conditional" },
+        }),
+      ).ok,
+    ).toBe(true);
+  });
+  it("returns sizeLimit for oversized unknown payloads before route validation", () => {
+    expect(
+      parseRequestEnvelope(
+        request("bootstrap", { extra: "x".repeat(1024 * 1024 + 16 * 1024) }),
+      ),
+    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
+  });
+});
+
+it.each(['"\\', "\u0000"])(
+  "preserves a full 1 MiB description even when JSON escaping expands it",
+  (character) => {
+    const markdown = character.repeat((1024 * 1024) / character.length);
+    expect(Buffer.byteLength(markdown, "utf8")).toBe(1024 * 1024);
+    expect(
+      parseRequestEnvelope(
+        request("description.push", {
+          locator: locator(),
+          markdown,
+          expected: { token: "r1", mode: "conditional" },
+        }),
+      ).ok,
+    ).toBe(true);
+  },
+);

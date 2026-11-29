@@ -1,5 +1,5 @@
 import type { Result } from "./result";
-import { exactKeys } from "./validation";
+import { exactKeys, isStringEnum } from "./validation";
 
 export type ThemeId =
   | "vscode"
@@ -87,14 +87,14 @@ export function validateTheme(input: unknown): Result<ThemeDocument> {
     typeof value.name !== "string" ||
     value.name.trim().length === 0 ||
     value.name.length > 256 ||
-    ![
+    !isStringEnum(value.base, [
       "vscode",
       "github-light",
       "github-dark",
       "bitbucket-light",
       "bitbucket-dark",
       "high-contrast",
-    ].includes(String(value.base)) ||
+    ]) ||
     typeof value.colors !== "object" ||
     value.colors === null ||
     Array.isArray(value.colors)
@@ -166,14 +166,14 @@ export function validateThemeSnapshot(input: unknown): Result<ThemeSnapshot> {
   if (
     keys.length !== 5 ||
     value.schemaVersion !== 1 ||
-    ![
+    !isStringEnum(value.source, [
       "vscode",
       "github-light",
       "github-dark",
       "bitbucket-light",
       "bitbucket-dark",
       "high-contrast",
-    ].includes(String(value.source)) ||
+    ]) ||
     !keys.includes("colors") ||
     !keys.includes("editorFontFamily") ||
     !keys.includes("editorFontSize") ||

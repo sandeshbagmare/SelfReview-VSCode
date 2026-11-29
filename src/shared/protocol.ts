@@ -8,6 +8,11 @@ import {
   isSafeInteger,
   validScope,
   validLocator,
+  isStringEnum,
+  MAX_REQUEST_BYTES,
+  MAX_REQUEST_SERIALIZED_BYTES,
+  remoteLocatorExceedsLimits,
+  validateJsonSize,
 } from "./validation";
 
 export type RequestType =
@@ -129,7 +134,7 @@ function validPayload(
         exactKeys(payload, ["snapshotId", "fileId", "side"]) &&
         isId(payload.snapshotId) &&
         isId(payload.fileId) &&
-        ["old", "new"].includes(String(payload.side))
+        isStringEnum(payload.side, ["old", "new"])
       );
     case "diff.context":
       return (
@@ -160,7 +165,7 @@ function validPayload(
         isSafeInteger(payload.selection.lastChange) &&
         payload.selection.firstChange >= 0 &&
         payload.selection.lastChange >= payload.selection.firstChange &&
-        ["stage", "unstage"].includes(String(payload.operation))
+        isStringEnum(payload.operation, ["stage", "unstage"])
       );
     case "git.applyPatch":
       return exactKeys(payload, ["planId"]) && isId(payload.planId);
@@ -204,13 +209,13 @@ function validPayload(
         isRecord(payload.expected) &&
         exactKeys(payload.expected, ["token", "mode"]) &&
         isId(payload.expected.token) &&
-        ["conditional", "preflight"].includes(String(payload.expected.mode))
+        isStringEnum(payload.expected.mode, ["conditional", "preflight"])
       );
     case "export.create":
       return (
         exactKeys(payload, ["sessionId", "format"]) &&
         isId(payload.sessionId) &&
-        ["markdown", "html"].includes(String(payload.format))
+        isStringEnum(payload.format, ["markdown", "html"])
       );
     case "bridge.copy":
       return exactKeys(payload, ["sessionId"]) && isId(payload.sessionId);
@@ -222,12 +227,18 @@ function validPayload(
     case "viewer.open":
       return (
         exactKeys(payload, ["mode"]) &&
-        ["owner", "readOnly", "static"].includes(String(payload.mode))
+        isStringEnum(payload.mode, ["owner", "readOnly", "static"])
       );
   }
 }
 
 export function parseRequestEnvelope(value: unknown): Result<RequestEnvelope> {
+  const size = validateJsonSize(
+    value,
+    MAX_REQUEST_BYTES,
+    MAX_REQUEST_SERIALIZED_BYTES,
+  );
+  if (!size.ok) return size;
   if (
     !isRecord(value) ||
     !exactKeys(value, ["protocolVersion", "requestId", "type", "payload"])
@@ -243,6 +254,16 @@ export function parseRequestEnvelope(value: unknown): Result<RequestEnvelope> {
     return invalid("protocol.invalidRequestId");
   if (typeof value.type !== "string" || !requestTypes.has(value.type))
     return invalid("protocol.invalidType");
+  if (
+    (value.type === "description.pull" || value.type === "description.push") &&
+    isRecord(value.payload) &&
+    remoteLocatorExceedsLimits(value.payload.locator)
+  )
+    return err({
+      code: "sizeLimit",
+      messageKey: "protocol.remoteSizeLimit",
+      retryable: false,
+    });
   if (value.type === "review.apply" && isRecord(value.payload)) {
     const operation = parseReviewOperation(value.payload.operation);
     if (!operation.ok) return operation;

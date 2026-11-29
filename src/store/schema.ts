@@ -22,6 +22,8 @@ import {
   validLocator,
   validRevision,
   utf8Length,
+  isStringEnum,
+  validateJsonSize,
 } from "../shared/validation";
 
 const MAX_TITLE_CODE_POINTS = 256;
@@ -82,13 +84,13 @@ function parseDescription(value: unknown): value is DescriptionState {
     (value.remoteRevision === undefined ||
       validRevision(value.remoteRevision)) &&
     (value.pairing === undefined || validLocator(value.pairing)) &&
-    [
+    isStringEnum(value.syncState, [
       "unpaired",
       "inSync",
       "localChanges",
       "remoteChanged",
       "conflict",
-    ].includes(String(value.syncState))
+    ])
   );
 }
 
@@ -240,12 +242,11 @@ function parseActivity(value: unknown): value is ActivityEntry {
 
 export function parseReviewSession(value: unknown): Result<ReviewSession> {
   if (!isRecord(value)) return error("review.invalidDocument");
-  try {
-    if (utf8Length(JSON.stringify(value)) > 16 * 1024 * 1024)
-      return sizeError();
-  } catch {
-    return error("review.invalidDocument");
-  }
+  const size = validateJsonSize(value, 16 * 1024 * 1024);
+  if (!size.ok)
+    return size.error.code === "sizeLimit"
+      ? sizeError()
+      : error("review.invalidDocument");
   if (
     typeof value.title === "string" &&
     [...value.title].length > MAX_TITLE_CODE_POINTS

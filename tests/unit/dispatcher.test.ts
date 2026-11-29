@@ -103,3 +103,25 @@ describe("webview security policy", () => {
     expect(html).toContain('href="vscode-resource:/media/webview.css"');
   });
 });
+
+it("keeps malformed JSON enum failures inside the host response boundary", async () => {
+  const result = dispatchRequest(
+    { ...request, type: "viewer.open", payload: { mode: { toString: null } } },
+    { trusted: true, readOnly: false, bootstrap },
+  );
+  await expect(result).resolves.toMatchObject({
+    requestId: "r1",
+    result: { ok: false, error: { code: "invalidInput" } },
+  });
+});
+
+it("contains an unreadable request identity inside the dispatch boundary", async () => {
+  const input = Object.defineProperty({}, "requestId", {
+    get: () => {
+      throw new Error("Unreadable input");
+    },
+  });
+  await expect(
+    dispatchRequest(input, { trusted: true, readOnly: false, bootstrap }),
+  ).resolves.toBeNull();
+});

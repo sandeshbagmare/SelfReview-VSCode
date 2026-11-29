@@ -28,35 +28,40 @@ export async function dispatchRequest(
   input: unknown,
   context: DispatchContext,
 ): Promise<ResponseEnvelope<unknown> | null> {
-  if (
-    !isRecord(input) ||
-    !isId(input.requestId) ||
-    input.requestId.length > 128
-  )
-    return null;
-  const requestId = input.requestId;
-  const response = (result: Result<unknown>): ResponseEnvelope<unknown> => ({
-    protocolVersion: 1,
-    type: "response",
-    requestId,
-    result,
-  });
-  const parsed = parseRequestEnvelope(input);
-  if (!parsed.ok) return response(parsed);
-  if (!context.trusted) return response(denied("protocol.workspaceUntrusted"));
-  if (context.readOnly && !readRequests.has(parsed.value.type))
-    return response(denied("protocol.readOnly"));
-  if (parsed.value.type !== "bootstrap")
-    return response(denied("protocol.routeNotAvailable"));
+  let response:
+    ((result: Result<unknown>) => ResponseEnvelope<unknown>) | undefined;
   try {
+    if (
+      !isRecord(input) ||
+      !isId(input.requestId) ||
+      input.requestId.length > 128
+    )
+      return null;
+    const requestId = input.requestId;
+    response = (result) => ({
+      protocolVersion: 1,
+      type: "response",
+      requestId,
+      result,
+    });
+    const parsed = parseRequestEnvelope(input);
+    if (!parsed.ok) return response(parsed);
+    if (!context.trusted)
+      return response(denied("protocol.workspaceUntrusted"));
+    if (context.readOnly && !readRequests.has(parsed.value.type))
+      return response(denied("protocol.readOnly"));
+    if (parsed.value.type !== "bootstrap")
+      return response(denied("protocol.routeNotAvailable"));
     return response(await context.bootstrap());
   } catch {
-    return response(
-      err({
-        code: "ioFailure",
-        messageKey: "protocol.unexpectedFailure",
-        retryable: true,
-      }),
+    return (
+      response?.(
+        err({
+          code: "ioFailure",
+          messageKey: "protocol.unexpectedFailure",
+          retryable: true,
+        }),
+      ) ?? null
     );
   }
 }

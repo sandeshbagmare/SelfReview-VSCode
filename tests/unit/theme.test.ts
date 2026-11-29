@@ -92,3 +92,25 @@ it("validates snapshot schema, source and literal tokens", () => {
     false,
   );
 });
+
+it("rejects array/object theme enums without coercion", () => {
+  const snapshot = {
+    schemaVersion: 1,
+    source: "vscode",
+    colors: validTheme.colors,
+    editorFontFamily: "Consolas",
+    editorFontSize: 13,
+  };
+  expect(validateTheme({ ...validTheme, base: ["github-light"] }).ok).toBe(
+    false,
+  );
+  expect(validateThemeSnapshot({ ...snapshot, source: ["vscode"] }).ok).toBe(
+    false,
+  );
+  expect(() =>
+    validateTheme({ ...validTheme, base: { toString: null } }),
+  ).not.toThrow();
+  expect(() =>
+    validateThemeSnapshot({ ...snapshot, source: { toString: null } }),
+  ).not.toThrow();
+});
