@@ -85,6 +85,223 @@ export function headlessProfile(executable) {
   return `abi <abi/4.0>,\ninclude <tunables/global>\nprofile ${profileName} "${executable}" flags=(unconfined) {\n  userns,\n}\n`;
 }
 
+function assertSourceEnvironment(env) {
+  assert(
+    !Object.keys(env).some((key) =>
+      ["vscode_executable_path", "chrome_devel_sandbox"].includes(
+        key.toLowerCase(),
+      ),
+    ),
+    "Refusing inherited executable or CHROME_DEVEL_SANDBOX override, including empty values",
+  );
+}
+
+/** Keep official acquisition evidence separate from subsequent provided-path launches. */
+export function assertOfficialAcquisition(runtime, requested, env) {
+  assertSourceEnvironment(env);
+  assert(
+    runtime.executableSource === "official-test-electron-downloader",
+    "VS Code acquisition must use the official downloader",
+  );
+  assert(
+    /^\d+\.\d+\.\d+$/.test(runtime.version) &&
+      runtime.requestedVersion === requested,
+    "Official VS Code version/request mismatch",
+  );
+  assert(
+    runtime.source ===
+      (requested === "stable"
+        ? "official-stable-release-api"
+        : "exact-version"),
+    "Official VS Code resolution source mismatch",
+  );
+  assert(
+    requested === "stable" || runtime.version === requested,
+    "Official exact VS Code version mismatch",
+  );
+}
+
+/** Only the downloaded version's regular, single-link adjacent helper may be prepared. */
+export async function vscodeSandboxFiles(repository, runtime) {
+  assert(
+    /^\d+\.\d+\.\d+$/.test(runtime.version),
+    "Invalid resolved VS Code version",
+  );
+  const root = await fs.realpath(repository);
+  const cache = path.join(root, ".vscode-test");
+  assert(
+    (await fs.lstat(cache)).isDirectory() &&
+      (await fs.realpath(cache)) === cache,
+    "VS Code cache must be canonical and repository-owned",
+  );
+  const code = path.join(cache, `vscode-linux-x64-${runtime.version}`, "code");
+  assert.equal(
+    runtime.executablePath,
+    code,
+    "Expected the canonical resolved VS Code version path",
+  );
+  const helper = path.join(path.dirname(code), "chrome-sandbox");
+  for (const file of [code, helper]) {
+    assert.equal(
+      await fs.realpath(file),
+      file,
+      "VS Code and its shipped helper must be canonical nonlinked files",
+    );
+    const stat = await fs.lstat(file);
+    assert(
+      stat.isFile() && stat.nlink === 1,
+      "VS Code and its shipped helper must be regular single-link files",
+    );
+    await fs.access(file, constants.X_OK);
+  }
+  return { code: await fileEvidence(code), helper: await fileEvidence(helper) };
+}
+
+/** The demonstrated hosted-runner filesystem supports setuid without a mount change. */
+export function assertSandboxMount(result, helper) {
+  assert(
+    result.status === 0 && !result.error,
+    "Cannot establish the VS Code helper mount",
+  );
+  const mounts = JSON.parse(result.stdout).filesystems;
+  assert(
+    Array.isArray(mounts) && mounts.length === 1,
+    "Expected one known helper mount",
+  );
+  const mount = mounts[0];
+  const relative =
+    typeof mount.target === "string" &&
+    path.posix.relative(mount.target, helper);
+  const options = new Set(
+    typeof mount.options === "string"
+      ? mount.options.split(",").map((value) => value.trim())
+      : [],
+  );
+  assert(
+    mount.fstype === "ext4" &&
+      path.posix.isAbsolute(mount.target) &&
+      relative !== false &&
+      relative !== ".." &&
+      !relative.startsWith("../") &&
+      !path.posix.isAbsolute(relative) &&
+      options.has("rw") &&
+      !["ro", "nosuid", "noexec"].some((option) => options.has(option)),
+    "VS Code helper requires a known writable ext4 mount without nosuid/noexec; no mount policy will be changed",
+  );
+}
+
+/** Ownership/mode may change only on the helper; both files' bytes and identity must survive. */
+export function assertPreparedVSCode(before, after) {
+  assert.deepEqual(
+    after.code,
+    before.code,
+    "VS Code executable changed during helper preparation",
+  );
+  for (const key of ["path", "sha256", "device", "inode", "links", "size"])
+    assert.equal(
+      after.helper[key],
+      before.helper[key],
+      `Shipped helper ${key} changed during preparation`,
+    );
+  assert(
+    after.helper.uid === 0 &&
+      after.helper.gid === 0 &&
+      after.helper.mode === "4755",
+    "Shipped VS Code helper must be root:root mode 4755",
+  );
+}
+
+/** Open the runner-owned command file before any privileged helper mutation. */
+export async function openGitHubEnvironment(env, uid) {
+  assert(
+    typeof env.RUNNER_TEMP === "string" &&
+      typeof env.GITHUB_ENV === "string" &&
+      !/[\r\n\0]/.test(env.RUNNER_TEMP + env.GITHUB_ENV),
+    "Missing or unsafe owned GitHub command paths",
+  );
+  const root = await fs.realpath(env.RUNNER_TEMP);
+  const owner = await fs.lstat(root);
+  assert(
+    path.resolve(env.RUNNER_TEMP) === root &&
+      path.dirname(root) !== root &&
+      owner.isDirectory() &&
+      owner.uid === uid,
+    "RUNNER_TEMP must be a canonical owned directory",
+  );
+  const target = path.resolve(env.GITHUB_ENV);
+  const relative = path.relative(root, target);
+  assert(
+    relative &&
+      relative !== ".." &&
+      !relative.startsWith(`..${path.sep}`) &&
+      !path.isAbsolute(relative) &&
+      (await fs.realpath(target)) === target,
+    "GITHUB_ENV must be canonical beneath the owned runner temp directory",
+  );
+  const before = await fs.lstat(target, { bigint: true });
+  assert(
+    before.isFile() &&
+      before.nlink === 1n &&
+      Number(before.uid) === uid &&
+      before.size <= 1048576n,
+    "GITHUB_ENV must be an owned regular single-link command file",
+  );
+  const contents = await fs.readFile(target, "utf8");
+  assert(
+    (!contents || contents.endsWith("\n")) &&
+      !/^VSCODE_EXECUTABLE_PATH(?:=|<<)/m.test(contents),
+    "Refusing malformed or duplicate VS Code environment assignment",
+  );
+  const handle = await fs.open(
+    target,
+    constants.O_WRONLY |
+      constants.O_APPEND |
+      (process.platform === "linux" ? constants.O_NOFOLLOW : 0),
+  );
+  try {
+    const opened = await handle.stat({ bigint: true });
+    assert(
+      opened.dev === before.dev &&
+        opened.ino === before.ino &&
+        opened.nlink === 1n &&
+        Number(opened.uid) === uid,
+      "GITHUB_ENV identity or owner changed while opening",
+    );
+    return {
+      handle,
+      path: target,
+      device: opened.dev.toString(),
+      inode: opened.ino.toString(),
+      uid,
+    };
+  } catch (error) {
+    await handle.close();
+    throw error;
+  }
+}
+
+/** Publish only the validated executable; retain the original requested version selector. */
+export async function publishVSCodePath(file, executable) {
+  assert(
+    /^\/[a-zA-Z0-9_./-]+$/.test(executable) &&
+      path.posix.normalize(executable) === executable,
+    "Unsafe executable path for GitHub environment command",
+  );
+  const current = await fs.lstat(file.path, { bigint: true });
+  assert(
+    current.isFile() &&
+      current.nlink === 1n &&
+      Number(current.uid) === file.uid &&
+      current.dev.toString() === file.device &&
+      current.ino.toString() === file.inode,
+    "GITHUB_ENV identity changed before publication",
+  );
+  await file.handle.appendFile(
+    `VSCODE_EXECUTABLE_PATH=${executable}\n`,
+    "utf8",
+  );
+}
+
 function command(file, args) {
   const result = spawnSync(file, args, {
     encoding: "utf8",
@@ -105,7 +322,7 @@ function required(file, args, action) {
   const result = command(file, args);
   assert(
     result.status === 0,
-    `${action} failed; this runner must support an AppArmor ABI 4.0 userns profile. ${JSON.stringify(result)}`,
+    `${action} failed; retain the Linux setup diagnostics. ${JSON.stringify(result)}`,
   );
   return result.stdout;
 }
@@ -125,14 +342,18 @@ async function policy() {
 }
 
 async function fileEvidence(file) {
-  const stat = await fs.stat(file);
+  const stat = await fs.stat(file, { bigint: true });
   const digest = createHash("sha256");
   for await (const chunk of createReadStream(file)) digest.update(chunk);
   return {
     path: await fs.realpath(file),
-    uid: stat.uid,
-    gid: stat.gid,
-    mode: (stat.mode & 0o7777).toString(8),
+    uid: Number(stat.uid),
+    gid: Number(stat.gid),
+    mode: (stat.mode & 0o7777n).toString(8),
+    device: stat.dev.toString(),
+    inode: stat.ino.toString(),
+    links: Number(stat.nlink),
+    size: stat.size.toString(),
     sha256: digest.digest("hex"),
   };
 }
@@ -313,14 +534,72 @@ async function setup(state) {
   }
 }
 
+async function setupVSCode(state) {
+  assertSourceEnvironment(process.env);
+  const requested = process.env.VSCODE_VERSION || "stable";
+  const commandFile = await openGitHubEnvironment(
+    process.env,
+    process.getuid(),
+  );
+  try {
+    const { resolveVSCode } = await import("../ui/runtime.mjs");
+    const runtime = await resolveVSCode({ version: requested }, process.cwd());
+    assertOfficialAcquisition(runtime, requested, process.env);
+    state.vscode = { acquisition: runtime, policyBefore: await policy() };
+    const before = await vscodeSandboxFiles(process.cwd(), runtime);
+    state.vscode.before = before;
+    assert(
+      before.helper.uid === process.getuid() &&
+        before.helper.gid === process.getgid() &&
+        before.helper.mode === "755",
+      "Expected the demonstrated runner-owned mode-755 shipped helper before preparation",
+    );
+    const mount = command("findmnt", [
+      "--json",
+      "--target",
+      before.helper.path,
+      "--output",
+      "TARGET,FSTYPE,OPTIONS",
+    ]);
+    state.vscode.mount = mount;
+    assertSandboxMount(mount, before.helper.path);
+    try {
+      required(
+        "sudo",
+        ["-n", "chown", "--", "root:root", before.helper.path],
+        "Set ownership of only the shipped VS Code helper",
+      );
+      required(
+        "sudo",
+        ["-n", "chmod", "--", "4755", before.helper.path],
+        "Set mode 4755 on only the shipped VS Code helper",
+      );
+    } finally {
+      state.vscode.after = await vscodeSandboxFiles(process.cwd(), runtime);
+      state.vscode.policyAfter = await policy();
+    }
+    assertPreparedVSCode(before, state.vscode.after);
+    assert.deepEqual(
+      state.vscode.policyAfter,
+      state.vscode.policyBefore,
+      "Global userns/AppArmor policy changed during VS Code helper preparation",
+    );
+    await publishVSCodePath(commandFile, runtime.executablePath);
+    state.vscode.publishedEnvironment =
+      "VSCODE_EXECUTABLE_PATH only; requested version unchanged";
+  } finally {
+    await commandFile.handle.close();
+  }
+}
+
 async function main() {
   const [action, phase, ...extra] = process.argv.slice(2);
   assert(
     !extra.length &&
-      ((action === "setup" && !phase) ||
+      ((["setup", "setup-vscode"].includes(action) && !phase) ||
         (action === "diagnostics" &&
           ["after-coverage", "after-native", "after-ui"].includes(phase))),
-    "Use linux-sandbox.mjs setup or diagnostics after-coverage|after-native|after-ui",
+    "Use linux-sandbox.mjs setup|setup-vscode or diagnostics after-coverage|after-native|after-ui",
   );
   assertGitHubLinux(
     process.env,
@@ -341,15 +620,17 @@ async function main() {
   );
   if (action === "diagnostics") return capture(phase, state);
   await fs.writeFile(statePath, JSON.stringify(state, null, 2) + "\n");
-  await capture("before-setup", state);
+  const stage = action === "setup" ? "setup" : "vscode";
+  await capture(`before-${stage}`, state);
   try {
-    await setup(state);
+    if (action === "setup") await setup(state);
+    else await setupVSCode(state);
   } catch (error) {
-    state.error = error.message;
+    state[stage === "setup" ? "error" : "vscodeSetupError"] = error.message;
     throw error;
   } finally {
     await fs.writeFile(statePath, JSON.stringify(state, null, 2) + "\n");
-    await capture("after-setup", state);
+    await capture(`after-${stage}`, state);
   }
 }
 

@@ -30,8 +30,15 @@ policy, parser incompatibility and unsafe paths fail with retained diagnostics.
 Before/after policy and bounded kernel audit records, plus coverage/native/UI
 `DEBUG=pw:browser` launch logs, are retained in `.test-out/diagnostics/` even on
 failure; the original check exit codes remain gates. The generic Electron launch
-failures still require their own stderr evidence. Other hosts must provide
-working sandbox support; security-disabling switches are never a fallback.
+failures retain their own stderr evidence. Before native tests, Linux CI uses the
+unchanged official resolver to acquire the exact requested VS Code, validates its
+adjacent single-link `chrome-sandbox` on a setuid-capable mount, then sets only
+that helper to root:root mode 4755 as documented by VS Code. Hashes and file
+identity must survive, global policy stays unchanged, and the validated Code
+path alone is appended to the owned GitHub environment file. Setup records
+official acquisition; later child reports truthfully record a provided executable
+and still check the actual running version. Other hosts must provide working
+sandbox support; security-disabling switches are never a fallback.
 
 ## Coverage scope
 

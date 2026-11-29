@@ -60,6 +60,9 @@ jobs:
       - name: Production bundle and import graph
         if: ${{ !cancelled() }}
         run: npm run build && npm run check:bundle && npm run check:graph
+      - name: Exact Linux VS Code shipped sandbox helper
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: node tests/ci/linux-sandbox.mjs setup-vscode
       - name: Official extension-host protocol
         if: ${{ !cancelled() }}
         run: |
