@@ -1,0 +1,12 @@
+# Exact retired migration inventory; new canonical files remain checked.
+src/services/CommentStore.ts
+src/services/ExportService.ts
+src/services/GitService.ts
+src/services/RulesLoader.ts
+src/webview/App.tsx
+src/webview/index.tsx
+src/webview/vscodeApi.ts
+src/webview/components/Activity.tsx
+src/webview/components/Commits.tsx
+src/webview/components/DiffView.tsx
+src/webview/components/Overview.tsx

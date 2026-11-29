@@ -1,10 +1,26 @@
+import scope from "./tests/coverage-scope.json" with { type: "json" };
 import typescriptEslint from "@typescript-eslint/eslint-plugin";
 import typescriptParser from "@typescript-eslint/parser";
 
 export default [
-  { ignores: ["node_modules/**", "out/**", "media/**", "src/webview/**"] },
   {
-    files: ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.js", "esbuild.js"],
+    ignores: [
+      "node_modules/**",
+      "out/**",
+      "media/**",
+      ...scope.legacyFiles.filter((file) => file.startsWith("src/webview/")),
+    ],
+  },
+  {
+    files: [
+      "src/**/*.{ts,tsx,mts,cts}",
+      "tests/**/*.{ts,tsx,mts,cts}",
+      "scripts/**/*.js",
+      "tests/**/*.js",
+      "tests/**/*.mjs",
+      "*.mts",
+      "esbuild.js",
+    ],
     languageOptions: {
       parser: typescriptParser,
       parserOptions: { ecmaVersion: "latest", sourceType: "module" },

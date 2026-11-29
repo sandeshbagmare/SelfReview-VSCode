@@ -15,13 +15,18 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true
   },
-  "include": [
-    "src/extension.ts",
-    "src/panel/**/*.ts",
-    "src/commands/**/*.ts",
-    "src/services/**/*.ts",
-    "src/shared/**/*.ts",
-    "src/store/**/*.ts"
-  ],
-  "exclude": ["node_modules", ".vscode-test", "tests", "src/webview"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "src/**/*.mts", "src/**/*.cts"],
+  "exclude": [
+    "node_modules",
+    ".vscode-test",
+    "tests",
+    "src/webview-svelte",
+    "src/webview/App.tsx",
+    "src/webview/index.tsx",
+    "src/webview/vscodeApi.ts",
+    "src/webview/components/Activity.tsx",
+    "src/webview/components/Commits.tsx",
+    "src/webview/components/DiffView.tsx",
+    "src/webview/components/Overview.tsx"
+  ]
 }

@@ -1,0 +1,33 @@
+{
+  "runtimeExtensions": [".ts", ".tsx", ".mts", ".cts", ".svelte"],
+  "declarationSuffixes": [".d.ts", ".d.mts", ".d.cts"],
+  "unsupportedRuntimeExtensions": [".js", ".jsx", ".mjs", ".cjs"],
+  "legacyFiles": [
+    "src/services/CommentStore.ts",
+    "src/services/ExportService.ts",
+    "src/services/GitService.ts",
+    "src/services/RulesLoader.ts",
+    "src/webview/App.tsx",
+    "src/webview/index.tsx",
+    "src/webview/vscodeApi.ts",
+    "src/webview/components/Activity.tsx",
+    "src/webview/components/Commits.tsx",
+    "src/webview/components/DiffView.tsx",
+    "src/webview/components/Overview.tsx"
+  ],
+  "critical": {
+    "diff": {
+      "directories": ["src/diff"],
+      "files": []
+    },
+    "staging": {
+      "directories": ["src/git/patches"],
+      "files": [],
+      "modules": ["src/git/GitServiceImpl"]
+    },
+    "export": {
+      "directories": ["src/export"],
+      "files": []
+    }
+  }
+}

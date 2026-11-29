@@ -17,7 +17,7 @@ const validSession: ReviewSession = {
   title: "Review",
   scope: { kind: "working" },
   description: {
-    repositoryId: "repo-1" as ReviewSession["repositoryId"],
+    repositoryId: "repo-1" as ReviewSession["description"]["repositoryId"],
     localMarkdown: "",
     syncState: "unpaired",
   },

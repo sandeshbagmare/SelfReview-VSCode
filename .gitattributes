@@ -1,3 +1,27 @@
+* text=auto
+*.md text eol=lf
+*.json text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.cjs text eol=lf
+*.mts text eol=lf
+*.cts text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.svelte text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+.gitattributes text eol=lf
+.gitignore text eol=lf
+.prettierignore text eol=lf
+.vscodeignore text eol=lf
+.node-version text eol=lf
+.nvmrc text eol=lf
+# Evidence and raw fixtures retain their recorded bytes.
+tests/fixtures/raw/** -text
+tests/ui/artifacts/** -text
+tests/ui/baselines/** -text
+
 docs/reports/** -text whitespace=cr-at-eol
 docs/reports/T-001-ui-curated/** -text
 docs/reports/T-001-*.log -text
