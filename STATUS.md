@@ -37,7 +37,7 @@ Real installed VS Code 1.148.0 now launches under isolated Playwright Electron w
 | ENV-001 | Previously blocker | Source/GitHub unavailable | Resolved: existing clone and live upstream probe confirmed |
 | ENV-002 | Previously blocker | npm registry unavailable | Registry and original npm ci verified; 16 audit findings remain on original graph; candidate audit now reports zero |
 | ENV-003/005 | Potential blocker | Native/Electron UI launch failures | Prior launch failure not reproduced; real VS Code/webview feasibility confirmed with sandbox unchanged |
-| FOUND-001 | Pending review | Inherited foundation changes are uncommitted and not independently approved | Architect recovery then independent review required |
+| FOUND-001 | Pending review | Foundation committed clean at 7c5ed38; two Important input-validation findings await fixes and re-review | Architect fix round1, then exact-commit UI/integration evidence |
 
 ## Release readiness
 
