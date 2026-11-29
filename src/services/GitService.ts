@@ -1,6 +1,12 @@
-import simpleGit, { SimpleGit, DiffResult } from 'simple-git';
-import * as crypto from 'crypto';
-import { FileDiff, Hunk, DiffLine, DiffScope, CommitInfo } from '../shared/types';
+import { simpleGit, type SimpleGit } from "simple-git";
+import * as crypto from "crypto";
+import {
+  FileDiff,
+  Hunk,
+  DiffLine,
+  DiffScope,
+  CommitInfo,
+} from "../shared/types";
 
 export class GitService {
   private git: SimpleGit;
@@ -14,24 +20,24 @@ export class GitService {
       let diffArgs: string[] = [];
 
       switch (scope.kind) {
-        case 'range':
+        case "range":
           diffArgs = [scope.base, scope.compare];
           break;
-        case 'staged':
-          diffArgs = ['--cached'];
+        case "staged":
+          diffArgs = ["--cached"];
           break;
-        case 'workingTree':
-          diffArgs = ['HEAD'];
+        case "workingTree":
+          diffArgs = ["HEAD"];
           break;
-        case 'commit':
-          diffArgs = [scope.hash + '^', scope.hash];
+        case "commit":
+          diffArgs = [scope.hash + "^", scope.hash];
           break;
       }
 
-      const diff = await this.git.diff([...diffArgs, '--unified=3']);
+      const diff = await this.git.diff([...diffArgs, "--unified=3"]);
       return this.parseDiff(diff);
     } catch (error) {
-      console.error('Git diff failed:', error);
+      console.error("Git diff failed:", error);
       throw new Error(`Failed to get diff: ${error}`);
     }
   }
@@ -41,7 +47,7 @@ export class GitService {
     const fileBlocks = diffText.split(/^diff --git /m).slice(1);
 
     for (const block of fileBlocks) {
-      const lines = block.split('\n');
+      const lines = block.split("\n");
       const firstLine = lines[0];
 
       // Parse file paths
@@ -52,13 +58,13 @@ export class GitService {
       const newPath = match[2];
 
       // Determine status
-      let status: FileDiff['status'] = 'modified';
-      if (block.includes('new file mode')) status = 'added';
-      else if (block.includes('deleted file mode')) status = 'deleted';
-      else if (oldPath !== newPath) status = 'renamed';
+      let status: FileDiff["status"] = "modified";
+      if (block.includes("new file mode")) status = "added";
+      else if (block.includes("deleted file mode")) status = "deleted";
+      else if (oldPath !== newPath) status = "renamed";
 
       // Check if binary
-      const binary = block.includes('Binary files');
+      const binary = block.includes("Binary files");
 
       if (binary) {
         files.push({
@@ -68,7 +74,7 @@ export class GitService {
           binary: true,
           hunks: [],
           additions: 0,
-          deletions: 0
+          deletions: 0,
         });
         continue;
       }
@@ -88,10 +94,13 @@ export class GitService {
 
       for (let i = 0; i < hunkStarts.length; i++) {
         const hunkStart = hunkStarts[i];
-        const hunkEnd = i < hunkStarts.length - 1 ? hunkStarts[i + 1] : block.length;
+        const hunkEnd =
+          i < hunkStarts.length - 1 ? hunkStarts[i + 1] : block.length;
         const hunkText = block.substring(hunkStart, hunkEnd);
 
-        const hunkHeaderMatch = hunkText.match(/^@@ -(\d+),?(\d*) \+(\d+),?(\d*) @@/);
+        const hunkHeaderMatch = hunkText.match(
+          /^@@ -(\d+),?(\d*) \+(\d+),?(\d*) @@/,
+        );
         if (!hunkHeaderMatch) continue;
 
         const oldStart = parseInt(hunkHeaderMatch[1]);
@@ -99,7 +108,7 @@ export class GitService {
         const newStart = parseInt(hunkHeaderMatch[3]);
         const newLines = hunkHeaderMatch[4] ? parseInt(hunkHeaderMatch[4]) : 1;
 
-        const hunkLines = hunkText.split('\n').slice(1);
+        const hunkLines = hunkText.split("\n").slice(1);
         const diffLines: DiffLine[] = [];
         let oldNum = oldStart;
         let newNum = newStart;
@@ -110,18 +119,39 @@ export class GitService {
           const firstChar = line[0];
           const content = line.substring(1);
 
-          if (firstChar === '+') {
-            diffLines.push({ type: 'add', oldNumber: null, newNumber: newNum++, content });
+          if (firstChar === "+") {
+            diffLines.push({
+              type: "add",
+              oldNumber: null,
+              newNumber: newNum++,
+              content,
+            });
             additions++;
-          } else if (firstChar === '-') {
-            diffLines.push({ type: 'del', oldNumber: oldNum++, newNumber: null, content });
+          } else if (firstChar === "-") {
+            diffLines.push({
+              type: "del",
+              oldNumber: oldNum++,
+              newNumber: null,
+              content,
+            });
             deletions++;
-          } else if (firstChar === ' ') {
-            diffLines.push({ type: 'context', oldNumber: oldNum++, newNumber: newNum++, content });
+          } else if (firstChar === " ") {
+            diffLines.push({
+              type: "context",
+              oldNumber: oldNum++,
+              newNumber: newNum++,
+              content,
+            });
           }
         }
 
-        hunks.push({ oldStart, oldLines, newStart, newLines, lines: diffLines });
+        hunks.push({
+          oldStart,
+          oldLines,
+          newStart,
+          newLines,
+          lines: diffLines,
+        });
       }
 
       files.push({
@@ -131,7 +161,7 @@ export class GitService {
         binary: false,
         hunks,
         additions,
-        deletions
+        deletions,
       });
     }
 
@@ -140,53 +170,57 @@ export class GitService {
 
   async getCommits(scope: DiffScope): Promise<CommitInfo[]> {
     try {
-      let range = '';
+      let range = "";
 
       switch (scope.kind) {
-        case 'range':
+        case "range":
           range = `${scope.base}..${scope.compare}`;
           break;
-        case 'commit':
+        case "commit":
           range = scope.hash;
           break;
         default:
-          range = 'HEAD';
+          range = "HEAD";
       }
 
       const log = await this.git.log([range]);
 
-      return log.all.map(commit => ({
+      return log.all.map((commit) => ({
         hash: commit.hash,
         author: commit.author_name,
         date: commit.date,
-        message: commit.message
+        message: commit.message,
       }));
     } catch (error) {
-      console.error('Git log failed:', error);
+      console.error("Git log failed:", error);
       return [];
     }
   }
 
   async getCurrentUser(): Promise<string> {
     try {
-      const name = await this.git.raw(['config', 'user.name']);
-      return name.trim() || 'Unknown';
+      const name = await this.git.raw(["config", "user.name"]);
+      return name.trim() || "Unknown";
     } catch {
-      return 'Unknown';
+      return "Unknown";
     }
   }
 
   async getCurrentCommit(): Promise<string> {
     try {
-      const result = await this.git.revparse(['HEAD']);
+      const result = await this.git.revparse(["HEAD"]);
       return result.trim();
     } catch {
-      return '';
+      return "";
     }
   }
 
   computeContextHash(line: string, neighbors: string[]): string {
-    const context = [line, ...neighbors].join('\n');
-    return crypto.createHash('sha256').update(context).digest('hex').substring(0, 16);
+    const context = [line, ...neighbors].join("\n");
+    return crypto
+      .createHash("sha256")
+      .update(context)
+      .digest("hex")
+      .substring(0, 16);
   }
 }

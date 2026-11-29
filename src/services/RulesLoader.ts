@@ -1,10 +1,10 @@
-import * as vscode from 'vscode';
+import * as vscode from "vscode";
 
 const RULES_FILES = [
-  '.selfreview/review-rules.md',
-  'CODE_REVIEW.md',
-  '.cursorrules',
-  '.github/copilot-instructions.md'
+  ".selfreview/review-rules.md",
+  "CODE_REVIEW.md",
+  ".cursorrules",
+  ".github/copilot-instructions.md",
 ];
 
 export class RulesLoader {

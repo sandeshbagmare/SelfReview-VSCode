@@ -20,7 +20,6 @@ export default function App() {
   const [commits, setCommits] = useState<CommitInfo[]>([]);
   const [scope, setScope] = useState<DiffScope>({ kind: 'workingTree' });
   const [user, setUser] = useState<string>('Unknown');
-  const [aiProgress, setAiProgress] = useState<{ state: string; message?: string } | null>(null);
   const [navigationHistory, setNavigationHistory] = useState<NavigationState[]>([]);
   const [currentHistoryIndex, setCurrentHistoryIndex] = useState(-1);
   const [isLoading, setIsLoading] = useState(true);
@@ -52,17 +51,6 @@ export default function App() {
 
         case 'commits':
           setCommits(message.payload);
-          break;
-
-        case 'aiProgress':
-          setAiProgress(message.payload);
-          if (message.payload.state === 'done' || message.payload.state === 'error') {
-            setTimeout(() => setAiProgress(null), 3000);
-          }
-          break;
-
-        case 'aiFindings':
-          // Findings are converted to threads by the host
           break;
 
         case 'error':
@@ -117,18 +105,6 @@ export default function App() {
     setIsLoading(true);
     setScope(newScope);
     vscodeApi.postMessage({ type: 'requestDiff', scope: newScope });
-  };
-
-  const handleRunAiReview = () => {
-    const models = ['gpt-4o', 'claude-3-5-sonnet-20241022', 'ollama:llama3'];
-    const model = prompt(`Choose AI Model:\n\n1. GPT-4o (OpenAI)\n2. Claude 3.5 Sonnet (Anthropic)\n3. Llama 3 (Ollama - Local)\n\nEnter 1, 2, or 3:`, '1');
-
-    if (!model) return;
-
-    const modelIndex = parseInt(model) - 1;
-    if (modelIndex >= 0 && modelIndex < models.length) {
-      vscodeApi.postMessage({ type: 'runAiReview', model: models[modelIndex], scope });
-    }
   };
 
   const handleExportComments = () => {
@@ -311,54 +287,7 @@ export default function App() {
               </div>
             )}
 
-            {/* AI Progress */}
-            {aiProgress && (
-              <div style={{
-                padding: '8px 16px',
-                background: aiProgress.state === 'running' ? '#3794ff20' : aiProgress.state === 'done' ? '#89d18520' : '#f4877120',
-                borderRadius: '6px',
-                fontSize: '12px',
-                fontWeight: 'bold',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px'
-              }}>
-                <span>{aiProgress.state === 'running' ? '⏳' : aiProgress.state === 'done' ? '✅' : '❌'}</span>
-                <span>{aiProgress.message}</span>
-              </div>
-            )}
-
             {/* Action Buttons */}
-            <button
-              onClick={handleRunAiReview}
-              style={{
-                padding: '10px 20px',
-                background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: '#ffffff',
-                border: 'none',
-                cursor: 'pointer',
-                borderRadius: '6px',
-                fontSize: '14px',
-                fontWeight: 'bold',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '8px',
-                boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
-                transition: 'all 0.2s'
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.transform = 'translateY(-2px)';
-                e.currentTarget.style.boxShadow = '0 4px 12px rgba(102, 126, 234, 0.4)';
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.transform = 'translateY(0)';
-                e.currentTarget.style.boxShadow = '0 2px 8px rgba(102, 126, 234, 0.3)';
-              }}
-            >
-              <span style={{ fontSize: '16px' }}>🤖</span>
-              <span>AI Review</span>
-            </button>
-
             <button
               onClick={handleExportComments}
               style={{

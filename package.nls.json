@@ -1,0 +1,5 @@
+{
+  "command.open": "SelfReview: Open Review",
+  "configuration.title": "SelfReview",
+  "configuration.rulesFile": "Path to custom review rules file"
+}
