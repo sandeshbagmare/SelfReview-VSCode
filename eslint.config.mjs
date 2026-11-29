@@ -4,7 +4,15 @@ import typescriptParser from "@typescript-eslint/parser";
 export default [
   { ignores: ["node_modules/**", "out/**", "media/**", "src/webview/**"] },
   {
-    files: ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.js", "esbuild.js"],
+    files: [
+      "src/**/*.ts",
+      "tests/**/*.ts",
+      "scripts/**/*.js",
+      "tests/**/*.js",
+      "tests/**/*.mjs",
+      "*.mts",
+      "esbuild.js",
+    ],
     languageOptions: {
       parser: typescriptParser,
       parserOptions: { ecmaVersion: "latest", sourceType: "module" },

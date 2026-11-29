@@ -1,13 +1,16 @@
 const esbuild = require("esbuild");
 const sveltePlugin = require("esbuild-svelte");
+const fs = require("node:fs/promises");
 
 const production = process.argv.includes("--production");
 const watch = process.argv.includes("--watch");
+const metafile = process.argv.includes("--metafile");
 
 async function main() {
   const ctx = await esbuild.context({
     entryPoints: ["src/extension.ts"],
     bundle: true,
+    metafile,
     format: "cjs",
     minify: production,
     sourcemap: !production,
@@ -38,6 +41,7 @@ async function main() {
   const svelteCtx = await esbuild.context({
     entryPoints: ["src/webview-svelte/main.ts"],
     bundle: true,
+    metafile,
     format: "iife",
     minify: production,
     sourcemap: !production,
@@ -63,8 +67,19 @@ async function main() {
     await svelteCtx.watch();
     console.log("👀 Watching for changes...");
   } else {
-    await ctx.rebuild();
-    await svelteCtx.rebuild();
+    const hostResult = await ctx.rebuild();
+    const webviewResult = await svelteCtx.rebuild();
+    if (metafile) {
+      await fs.mkdir(".test-out/graphs", { recursive: true });
+      await fs.writeFile(
+        ".test-out/graphs/host.json",
+        JSON.stringify(hostResult.metafile),
+      );
+      await fs.writeFile(
+        ".test-out/graphs/webview.json",
+        JSON.stringify(webviewResult.metafile),
+      );
+    }
     await ctx.dispose();
     await svelteCtx.dispose();
   }

@@ -1,0 +1,96 @@
+# Reproducible current-source checks
+
+Use the exact Node version in `.node-version` and npm 11.20.0, then run
+`npm ci --no-fund`. These commands test the current foundation; they do not
+represent completed review features or release approval.
+
+| Command                    | Evidence                                                                                                  |
+| -------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `npm run typecheck`        | Strict host, test, configuration and Svelte checks                                                        |
+| `npm run lint`             | Source and harness lint                                                                                   |
+| `npm run format:check`     | Non-mutating source/configuration formatting check                                                        |
+| `npm test`                 | Deterministic Node unit and harness-boundary tests                                                        |
+| `npm run test:coverage`    | Node plus real Chromium component coverage, text/JSON/lcov reports and completeness/critical-budget gates |
+| `npm run check:graph`      | Actual production entry graphs; excluded historical migration code must remain unreachable                |
+| `npm run check:bundle`     | Production bundle size budgets after a fresh build                                                        |
+| `npm run test:integration` | Fresh production build and real native VS Code extension-host protocol                                    |
+| `npm run test:ui:helpers`  | Executable launch/version/isolation boundary tests                                                        |
+| `npm run test:ui`          | Fresh production build and real VS Code UI flow with screenshots, trace and video                         |
+| `npm audit`                | Full production and development dependency audit                                                          |
+
+Install the pinned test browser with `npx --no-install playwright install chromium`.
+Linux GUI runs need an X server, such as `xvfb-run -a npm run test:integration`.
+The harness keeps the Chromium and Electron sandboxes enabled. A host without
+working sandbox support must report that environment failure rather than pass
+security-disabling switches.
+
+## Coverage scope
+
+Coverage explicitly includes all canonical TypeScript and Svelte source, even
+when a test does not import a file. Overall line coverage must reach 85%.
+`tests/coverage-scope.json` records the exact disconnected migration files and
+the 95% diff, staging and export scopes. The default staging budget also covers
+`src/git/GitServiceImpl.ts`, including whole-file stage/unstage. If those methods
+move, update the manifest to cover every actual staging implementation.
+
+`scripts/check-coverage.js` independently enumerates executable source and rejects
+missing coverage entries. Type-only declarations have no executable denominator.
+Any present critical implementation must have coverage and reach its budget.
+Absent future implementations are reported `NotImplemented`; this permits checks
+of current source but never verifies a feature or opens the release gate.
+
+Coverage is mapped to the actual Svelte source through the version-compatible
+official Svelte transform. Chromium component tests supplement the Node suite;
+they cannot replace actual extension-host or VS Code UI tests. Reports are kept
+under `coverage/`, including `gate.json` and the raw Istanbul map. A failing test,
+threshold or missing-source check remains a nonzero command result.
+
+## Real extension-host runs
+
+Set `VSCODE_VERSION` to `1.90.0` or `stable`. Stable resolves an exact release
+through the official release service and fails closed on lookup failure. The
+actual running version is checked. To reuse a known executable, also set
+`VSCODE_EXECUTABLE_PATH`; its real version must match the target.
+
+The pinned `@vscode/test-electron` package supplies the official download and
+executable-resolution APIs. Its `runTests` helper injects sandbox and trust
+disabling flags, so this project does not execute that helper. Instead Playwright
+launches the official VS Code executable with the documented
+`--extensionDevelopmentPath` and `--extensionTestsPath` protocol. VS Code itself
+loads the compiled test entry and reports its assertions.
+
+Each run creates its own temporary fixture, user-data directory and empty
+extension directory. Git fixtures ignore inherited Git configuration, hooks,
+signing and credential helpers. The launcher first grants trust through normal
+UI in that isolated fixture/profile, then starts the extension-test protocol with
+the same profile. If native test mode re-enters Restricted Mode, the launcher
+uses its normal status-bar Manage/Trust UI again and waits for the real host
+trust signal. The test process waits until actual main-process arguments,
+profile and renderer sandbox evidence have been checked. The suite confirms
+actual host trust before activating the extension and exercising public commands
+and webview tab lifecycle. No owner workspace/profile or global trust setting is
+changed. Successful temporary roots are removed; failures retain their fixture
+for diagnosis.
+
+Integration artifacts use unique run directories below
+`tests/integration/artifacts/<run-id>/<os>/<actual-version>/extension-host/`;
+UI artifacts default to the UI runner's documented artifact path. The optional
+`SELFREVIEW_ARTIFACTS_DIR` selects an artifact base. The integration launcher also
+accepts the same validated CLI version/executable/artifact options as the UI
+runner; unknown arguments fail before fixture creation. `CI=true`, `CI=1` or
+`--require-clean` requires a clean exact source checkout. Keep logs,
+results and failed attempts when retrying. Final verification must identify the
+tested commit, clean/dirty state, runtime and lockfile/bundle hashes.
+
+## CI and release distinction
+
+The workflow defines Windows, macOS and Linux against minimum and current stable
+VS Code. It runs current-source checks and retains reports on failure. A configured
+matrix is not executed platform evidence. Local Windows passes do not prove the
+macOS/Linux cells, and sandbox/trust failures must not be hidden by bypass flags.
+
+Performance, complete accessibility/manual screen-reader checks, browser-viewer
+features, provider flows, documentation demos and all-feature regression remain
+their later tasks. There are no success placeholders for those future gates.
+Release approval still requires the complete feature ledger and required human
+visual baselines.

@@ -10,3 +10,11 @@ tsconfig*.json
 tests/**
 scripts/**
 eslint.config.mjs
+
+.github/**
+coverage/**
+.test-out/**
+vitest.config.mts
+.gitattributes
+docs/reports/**
+docs/plans/**

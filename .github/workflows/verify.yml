@@ -1,0 +1,74 @@
+name: Verify current source
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        vscode: ["1.90.0", stable]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      VSCODE_VERSION: ${{ matrix.vscode }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm install --global npm@11.20.0
+      - run: npm ci --no-fund
+      - name: Install test browser
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Strict TypeScript and Svelte
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Lint and formatting
+        if: ${{ !cancelled() }}
+        run: npm run lint && npm run format:check
+      - name: Unit tests
+        if: ${{ !cancelled() }}
+        run: npm test
+      - name: Harness launch boundaries
+        if: ${{ !cancelled() }}
+        run: npm run test:ui:helpers
+      - name: Source coverage
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:coverage; else npm run test:coverage; fi
+      - name: Production bundle and import graph
+        if: ${{ !cancelled() }}
+        run: npm run build && npm run check:bundle && npm run check:graph
+      - name: Official extension-host protocol
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:integration; else npm run test:integration; fi
+      - name: Actual VS Code UI
+        if: ${{ !cancelled() }}
+        run: |
+          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:ui; else npm run test:ui; fi
+      - name: Dependency audit
+        if: ${{ !cancelled() }}
+        run: npm audit
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: evidence-${{ matrix.os }}-${{ matrix.vscode }}
+          path: |
+            coverage/
+            .test-out/graphs/
+            tests/integration/artifacts/
+            tests/ui/artifacts/
+          retention-days: 14

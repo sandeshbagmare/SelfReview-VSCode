@@ -1,4 +1,4 @@
-﻿node_modules
+node_modules
 out
 media/*.js
 media/*.css
@@ -9,3 +9,10 @@ media/*.css
 dist
 build
 .DS_Store
+
+coverage/
+.test-out/
+.vitest-attachments/
+tests/ui/artifacts/
+tests/integration/artifacts/
+tests/components/__screenshots__/

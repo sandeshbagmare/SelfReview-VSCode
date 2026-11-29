@@ -8,11 +8,13 @@
     "noEmit": true
   },
   "include": [
-    "tests/unit/**/*.ts",
     "src/shared/**/*.ts",
     "src/store/schema.ts",
     "src/commands/dispatch.ts",
     "src/panel/html.ts",
-    "package.json"
+    "package.json",
+    "tests/**/*.ts",
+    "src/webview-svelte/svelte.d.ts",
+    "vitest.config.mts"
   ]
 }
