@@ -1,6 +1,7 @@
 ﻿node_modules
 out
 media/*.js
+media/*.css
 *.vsix
 .vscode-test
 .selfreview

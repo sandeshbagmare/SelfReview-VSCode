@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2021", "DOM"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "rootDir": ".",
+    "noEmit": true
+  },
+  "include": [
+    "tests/unit/**/*.ts",
+    "src/shared/**/*.ts",
+    "src/store/schema.ts",
+    "src/commands/dispatch.ts",
+    "src/panel/html.ts",
+    "package.json"
+  ]
+}

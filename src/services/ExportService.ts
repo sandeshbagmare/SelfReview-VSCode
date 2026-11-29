@@ -1,16 +1,16 @@
-import { CommentThread, AiFinding } from '../shared/types';
+import { CommentThread } from "../shared/types";
 
 export class ExportService {
-  exportToMarkdown(threads: CommentThread[], findings: AiFinding[]): string {
-    let md = '# Code Review Report\n\n';
+  exportToMarkdown(threads: CommentThread[]): string {
+    let md = "# Code Review Report\n\n";
     md += `Generated: ${new Date().toLocaleString()}\n\n`;
 
     // Summary
-    const openThreads = threads.filter(t => t.status === 'open');
-    const resolvedThreads = threads.filter(t => t.status === 'resolved');
-    const aiThreads = threads.filter(t => t.origin === 'ai');
+    const openThreads = threads.filter((t) => t.status === "open");
+    const resolvedThreads = threads.filter((t) => t.status === "resolved");
+    const aiThreads = threads.filter((t) => t.origin === "ai");
 
-    md += '## Summary\n\n';
+    md += "## Summary\n\n";
     md += `- Total comments: ${threads.length}\n`;
     md += `- Open: ${openThreads.length}\n`;
     md += `- Resolved: ${resolvedThreads.length}\n`;
@@ -26,7 +26,7 @@ export class ExportService {
       byFile.get(file)!.push(thread);
     }
 
-    md += '## Comments by File\n\n';
+    md += "## Comments by File\n\n";
 
     for (const [file, fileThreads] of byFile.entries()) {
       md += `### ${file}\n\n`;
@@ -35,9 +35,16 @@ export class ExportService {
       fileThreads.sort((a, b) => a.anchor.lineNumber - b.anchor.lineNumber);
 
       for (const thread of fileThreads) {
-        const statusBadge = thread.status === 'open' ? '🔴' : thread.status === 'resolved' ? '✅' : '⚠️';
-        const originBadge = thread.origin === 'ai' ? '🤖' : '👤';
-        const severityBadge = thread.severity ? `[${thread.severity.toUpperCase()}]` : '';
+        const statusBadge =
+          thread.status === "open"
+            ? "🔴"
+            : thread.status === "resolved"
+              ? "✅"
+              : "⚠️";
+        const originBadge = thread.origin === "ai" ? "🤖" : "👤";
+        const severityBadge = thread.severity
+          ? `[${thread.severity.toUpperCase()}]`
+          : "";
 
         md += `#### ${statusBadge} ${originBadge} Line ${thread.anchor.lineNumber} ${severityBadge}\n\n`;
 
@@ -46,7 +53,7 @@ export class ExportService {
           md += `${comment.body}\n\n`;
         }
 
-        md += '---\n\n';
+        md += "---\n\n";
       }
     }
 

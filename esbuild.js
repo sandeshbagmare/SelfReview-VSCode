@@ -1,75 +1,76 @@
-const esbuild = require('esbuild');
+const esbuild = require("esbuild");
+const sveltePlugin = require("esbuild-svelte");
 
-const production = process.argv.includes('--production');
-const watch = process.argv.includes('--watch');
+const production = process.argv.includes("--production");
+const watch = process.argv.includes("--watch");
 
 async function main() {
   const ctx = await esbuild.context({
-    entryPoints: ['src/extension.ts'],
+    entryPoints: ["src/extension.ts"],
     bundle: true,
-    format: 'cjs',
+    format: "cjs",
     minify: production,
     sourcemap: !production,
     sourcesContent: false,
-    platform: 'node',
-    outfile: 'out/extension.js',
-    external: ['vscode'],
-    logLevel: 'silent',
+    platform: "node",
+    target: "node20",
+    outfile: "out/extension.js",
+    external: ["vscode"],
+    logLevel: "silent",
     plugins: [
       {
-        name: 'watch-plugin',
+        name: "watch-plugin",
         setup(build) {
-          build.onEnd(result => {
+          build.onEnd((result) => {
             if (result.errors.length > 0) {
-              console.error('❌ Extension build failed');
+              console.error("❌ Extension build failed");
             } else {
-              console.log('✅ Extension build succeeded');
+              console.log("✅ Extension build succeeded");
             }
           });
-        }
-      }
-    ]
+        },
+      },
+    ],
   });
 
-  const webviewCtx = await esbuild.context({
-    entryPoints: ['src/webview/index.tsx'],
+  // The active panel uses the Svelte entry point. The legacy React sources
+  // remain available for incremental feature migration but are not bundled.
+  const svelteCtx = await esbuild.context({
+    entryPoints: ["src/webview-svelte/main.ts"],
     bundle: true,
-    format: 'iife',
+    format: "iife",
     minify: production,
     sourcemap: !production,
     sourcesContent: false,
-    platform: 'browser',
-    outfile: 'media/webview.js',
-    logLevel: 'silent',
+    platform: "browser",
+    conditions: ["svelte", "browser"],
+    mainFields: ["svelte", "browser", "module", "main"],
+    outfile: "media/webview.js",
+    logLevel: "silent",
     plugins: [
-      {
-        name: 'watch-plugin',
-        setup(build) {
-          build.onEnd(result => {
-            if (result.errors.length > 0) {
-              console.error('❌ Webview build failed');
-            } else {
-              console.log('✅ Webview build succeeded');
-            }
-          });
-        }
-      }
-    ]
+      sveltePlugin({
+        compilerOptions: {
+          css: "external",
+          generate: "client",
+          dev: !production,
+        },
+      }),
+    ],
   });
 
   if (watch) {
     await ctx.watch();
-    await webviewCtx.watch();
-    console.log('👀 Watching for changes...');
+    await svelteCtx.watch();
+    console.log("👀 Watching for changes...");
   } else {
     await ctx.rebuild();
-    await webviewCtx.rebuild();
+    await svelteCtx.rebuild();
     await ctx.dispose();
-    await webviewCtx.dispose();
+    await svelteCtx.dispose();
   }
 }
 
-main().catch(e => {
+main().catch((e) => {
   console.error(e);
   process.exit(1);
 });

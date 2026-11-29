@@ -1,0 +1,20 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2021", "DOM"],
+    "types": ["svelte"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "target": "ES2021",
+    "verbatimModuleSyntax": true,
+    "allowJs": true,
+    "checkJs": true
+  },
+  "include": [
+    "src/webview-svelte/**/*.ts",
+    "src/webview-svelte/**/*.svelte",
+    "src/webview-svelte/**/*.d.ts",
+    "src/shared/**/*.ts"
+  ],
+  "exclude": ["node_modules", "src/webview"]
+}

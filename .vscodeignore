@@ -4,5 +4,9 @@ node_modules
 .selfreview
 src
 esbuild.js
-tsconfig.json
+tsconfig*.json
 .vscode
+
+tests/**
+scripts/**
+eslint.config.mjs

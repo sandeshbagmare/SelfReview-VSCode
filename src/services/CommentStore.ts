@@ -1,6 +1,6 @@
-import * as vscode from 'vscode';
-import { CommentThread, Comment } from '../shared/types';
-import { v4 as uuidv4 } from 'uuid';
+import * as vscode from "vscode";
+import { CommentThread, Comment } from "../shared/types";
+import { v4 as uuidv4 } from "uuid";
 
 interface CommentStoreData {
   version: number;
@@ -14,7 +14,11 @@ export class CommentStore {
 
   constructor(workspaceRoot: vscode.Uri) {
     this.workspaceRoot = workspaceRoot;
-    this.storePath = vscode.Uri.joinPath(workspaceRoot, '.selfreview', 'comments.json');
+    this.storePath = vscode.Uri.joinPath(
+      workspaceRoot,
+      ".selfreview",
+      "comments.json",
+    );
   }
 
   async load(): Promise<void> {
@@ -26,7 +30,7 @@ export class CommentStore {
       for (const thread of json.threads) {
         this.threads.set(thread.id, thread);
       }
-    } catch (error) {
+    } catch {
       // File doesn't exist yet, start with empty threads
       this.threads.clear();
     }
@@ -35,11 +39,11 @@ export class CommentStore {
   async save(): Promise<void> {
     const data: CommentStoreData = {
       version: 1,
-      threads: Array.from(this.threads.values())
+      threads: Array.from(this.threads.values()),
     };
 
     const json = JSON.stringify(data, null, 2);
-    const dirPath = vscode.Uri.joinPath(this.workspaceRoot, '.selfreview');
+    const dirPath = vscode.Uri.joinPath(this.workspaceRoot, ".selfreview");
 
     try {
       await vscode.workspace.fs.createDirectory(dirPath);
@@ -48,9 +52,15 @@ export class CommentStore {
     }
 
     // Atomic write: write to temp file then rename
-    const tempPath = vscode.Uri.joinPath(this.workspaceRoot, '.selfreview', 'comments.json.tmp');
-    await vscode.workspace.fs.writeFile(tempPath, Buffer.from(json, 'utf8'));
-    await vscode.workspace.fs.rename(tempPath, this.storePath, { overwrite: true });
+    const tempPath = vscode.Uri.joinPath(
+      this.workspaceRoot,
+      ".selfreview",
+      "comments.json.tmp",
+    );
+    await vscode.workspace.fs.writeFile(tempPath, Buffer.from(json, "utf8"));
+    await vscode.workspace.fs.rename(tempPath, this.storePath, {
+      overwrite: true,
+    });
   }
 
   getAllThreads(): CommentThread[] {
@@ -61,22 +71,30 @@ export class CommentStore {
     return this.threads.get(id);
   }
 
-  addThread(anchor: CommentThread['anchor'], body: string, author: string, origin: 'human' | 'ai' = 'human', severity?: CommentThread['severity']): CommentThread {
+  addThread(
+    anchor: CommentThread["anchor"],
+    body: string,
+    author: string,
+    origin: "human" | "ai" = "human",
+    severity?: CommentThread["severity"],
+  ): CommentThread {
     const now = new Date().toISOString();
     const thread: CommentThread = {
       id: uuidv4(),
       anchor,
-      status: 'open',
+      status: "open",
       origin,
       severity,
-      comments: [{
-        id: uuidv4(),
-        author,
-        body,
-        createdAt: now
-      }],
+      comments: [
+        {
+          id: uuidv4(),
+          author,
+          body,
+          createdAt: now,
+        },
+      ],
       createdAt: now,
-      updatedAt: now
+      updatedAt: now,
     };
 
     this.threads.set(thread.id, thread);
@@ -91,7 +109,7 @@ export class CommentStore {
       id: uuidv4(),
       author,
       body,
-      createdAt: new Date().toISOString()
+      createdAt: new Date().toISOString(),
     };
 
     thread.comments.push(comment);
@@ -103,7 +121,7 @@ export class CommentStore {
     const thread = this.threads.get(threadId);
     if (!thread) return false;
 
-    const comment = thread.comments.find(c => c.id === commentId);
+    const comment = thread.comments.find((c) => c.id === commentId);
     if (!comment) return false;
 
     comment.body = body;
@@ -115,7 +133,7 @@ export class CommentStore {
     const thread = this.threads.get(threadId);
     if (!thread) return false;
 
-    const index = thread.comments.findIndex(c => c.id === commentId);
+    const index = thread.comments.findIndex((c) => c.id === commentId);
     if (index === -1) return false;
 
     thread.comments.splice(index, 1);
@@ -129,26 +147,12 @@ export class CommentStore {
     return true;
   }
 
-  setStatus(threadId: string, status: CommentThread['status']): boolean {
+  setStatus(threadId: string, status: CommentThread["status"]): boolean {
     const thread = this.threads.get(threadId);
     if (!thread) return false;
 
     thread.status = status;
     thread.updatedAt = new Date().toISOString();
     return true;
-  }
-
-  mergeAiFindings(findings: Array<{ thread: CommentThread }>): void {
-    // Remove old AI threads
-    for (const [id, thread] of this.threads.entries()) {
-      if (thread.origin === 'ai') {
-        this.threads.delete(id);
-      }
-    }
-
-    // Add new AI threads
-    for (const finding of findings) {
-      this.threads.set(finding.thread.id, finding.thread);
-    }
   }
 }

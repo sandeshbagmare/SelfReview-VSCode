@@ -6,14 +6,14 @@ class VSCodeAPIWrapper {
   private static instance: VSCodeAPIWrapper;
 
   private constructor() {
-    if (typeof acquireVsCodeApi === 'function') {
+    if (typeof acquireVsCodeApi === "function") {
       this.vsCodeApi = acquireVsCodeApi();
     } else {
       // Mock for development in browser
       this.vsCodeApi = {
-        postMessage: (msg: any) => console.log('Mock postMessage:', msg),
-        setState: (state: any) => console.log('Mock setState:', state),
-        getState: () => null
+        postMessage: (msg: any) => console.log("Mock postMessage:", msg),
+        setState: (state: any) => console.log("Mock setState:", state),
+        getState: () => null,
       };
     }
   }
