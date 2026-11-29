@@ -1,0 +1,15 @@
+{
+  "kind": "minimum-vscode-bootstrap",
+  "productEvidence": false,
+  "vscodeVersion": "1.90.0",
+  "status": "passed",
+  "sandboxUnchanged": true,
+  "actions": [
+    "Verified actual minimum-version workbench and generated fixture file"
+  ],
+  "startedAt": "2026-11-29T13:06:02.996Z",
+  "userData": "C:\\Users\\bagma\\AppData\\Local\\Temp\\selfreview-ui-minimum-1.90.0\\profile",
+  "version": "1.90.0",
+  "windowTitle": "fixture - Visual Studio Code",
+  "finishedAt": "2026-11-29T13:07:10.895Z"
+}

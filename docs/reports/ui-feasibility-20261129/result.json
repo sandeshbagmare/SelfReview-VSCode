@@ -1,0 +1,30 @@
+{
+  "kind": "real-vscode-foundation-smoke",
+  "productEvidence": true,
+  "finalFeatureVerification": false,
+  "source": "C:/Users/bagma/Documents/SelfReview-VSCode-worktrees/foundation",
+  "startedAt": "2026-11-29T12:41:23.229Z",
+  "status": "passed",
+  "actions": [
+    "Actual workbench loaded",
+    "Invoked contributed command through command palette",
+    "Rendered actual SelfReview Svelte webview heading"
+  ],
+  "console": [
+    "%c  ERR color: #f33 Error: Error while decrypting the ciphertext provided to safeStorage.decryptString.\n    at md.decrypt (file:///C:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/mainImpl.js:52:19775)\n    at Object.call (file:///C:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/mainImpl.js:36:5575)\n    at kp.onPromise (file:///C:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/mainImpl.js:34:16566)\n    at kp.onRawMessage (file:///C:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/mainImpl.js:34:15989)\n    at Zl.value (file:///C:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/mainImpl.js:34:15255)\n    at x._deliver (file:///C:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/mainImpl.js:31:3606)\n    at x._deliverQueue (file:///C:/Users/bagma/AppData/Local/Pro",
+    "%c  ERR color: #f33 [AgentHostCustomizationMarketplace] Unable to load session-bound SDK installation receipts Error: Could not list installed MCP servers. (refused: policy-context-unavailable)\n    at B2.resultError (file:///c:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:335:50185)\n    at B2.getMcpInstallations (file:///c:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:335:47096)\n    at B2.list (file:///c:/Users/bagma/AppData/Local/Programs/Microsoft%20VS%20Code/661626d0e7/resources/app/out/vs/platform/agentHost/node/agentHostMain.js:335:23886)"
+  ],
+  "sourceCommit": "2c0e2e369dfc0bc9d78abd0359483c34f8631165",
+  "sourceDirty": "M README.md\n M esbuild.js\n M package-lock.json\n M package.json\n M src/extension.ts\n M src/panel/ReviewPanel.ts\n D src/services/AiReviewService.ts\n M src/services/CommentStore.ts\n M src/services/ExportService.ts\n M src/services/GitService.ts\n M src/services/RulesLoader.ts\n M src/shared/types.ts\n M src/webview/App.tsx\n M src/webview/vscodeApi.ts\n M tsconfig.json\n?? eslint.config.mjs\n?? scripts/\n?? src/shared/diff.ts\n?? src/shared/git.ts\n?? src/shared/protocol.ts\n?? src/shared/remote.ts\n?? src/shared/result.ts\n?? src/shared/review.ts\n?? src/shared/theme.ts\n?? src/store/\n?? src/webview-svelte/\n?? tests/",
+  "extensionBundleSha256": "54c83f1b1a0a574eb4649ba9281600f7aae0299c9a7895f1f943cbdc6a79ebf1",
+  "webviewBundleSha256": "3aacd1ddbef484079de098d0aec2482994f9b48943a4feb26d9053e784aca596",
+  "lockfileSha256": "43dacee5fe577a127204271c2efc014d20ac91ec7c1b2ffd2f723c4a57783360",
+  "vscodeVersion": "1.148.0",
+  "windowTitle": "[Extension Development Host] fixture - Visual Studio Code",
+  "workbenchText": "File\nEdit\nSelection\nView\nGo\nRun\nTerminal\nHelp\n[Extension Development Host] fixture\nOpen in Agents\nSign In\nExplorer\nfixture\nsample.ts\nOutline\nTimeline\nOpen Chat\nCtrl\n+\nAlt\n+\nI\nShow All Commands\nCtrl\n+\nShift\n+\nP\nGo to File\nCtrl\n+\nP\nChat\nAgent\nModels\nCopilot\nDefault permissions\n 0 \n 0",
+  "webviewText": "SelfReview\n\nReview Git changes, discuss findings, and prepare structured context for external tools.\n\nSvelte migration shell",
+  "frameUrlScheme": "vscode-webview:",
+  "videoPath": "C:\\Users\\bagma\\Documents\\SelfReview-VSCode\\docs\\reports\\ui-feasibility-20261129\\video\\page@4036c3630d483c7d87552403511e644d.webm",
+  "videoBytes": 1149934,
+  "finishedAt": "2026-11-29T12:42:37.562Z"
+}

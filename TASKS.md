@@ -1,6 +1,6 @@
 # TASKS
 
-This is a preparation directory, not a source clone. Branch names below are reserved; no branches have been created. All 70 features remain in scope. Planning documents do not satisfy feature verification gates.
+The original source history and canonical T-000/T-001 task branches are available. The foundation candidate is committed and undergoing independent review/UI testing; subsequent feature tasks remain queued. All 70 features remain in scope. Planning documents and bootstrap evidence do not satisfy feature verification gates.
 
 | ID | Phase | Task | Feature IDs | Slot | Branch | State | Depends on | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -37,9 +37,9 @@ This is a preparation directory, not a source clone. Branch names below are rese
 
 Only rows in this table are executable task IDs and branch names. Specialist plan labels such as C-01, X-01, V-01 and G-01 are checklists within their mapped board task, not extra parallel tasks. If a checklist needs an independent branch/review boundary, the manager first creates a separate row and reconciles ownership/dependencies here. Feature IDs in column 4 identify feature-build ownership; T-006 performs integration without claiming duplicate feature build ownership.
 
-## Current planning assignments
+## Current task assignments
 
-Slots 2-12 own disjoint architecture, subsystem, testing and release drafts under docs/plans and docs/testing. Manager owns this file, STATUS.md and FEATURES.md. Source access precedes implementation worktrees. The main checkout and origin history must not be synthesized from web snippets.
+Manager owns this file, STATUS.md and FEATURES.md. Architect owns foundation fixes; independent reviewers and the live UI tester assess the committed candidate. The original source and task worktrees are recorded in STATUS.md; feature implementation waits for reviewed dependencies. The main checkout and origin history are preserved.
 
 ## Handoff and merge cycle
 

@@ -1,6 +1,6 @@
 # TESTING
 
-This is the test contract for SelfReview 1.0.0. It describes required checks, not completed verification. The current directory contains planning drafts and is not a source checkout. No extension build, test suite, coverage report, UI recording, screenshot baseline or release package has been verified here. See [tooling feasibility](docs/testing/tooling-feasibility.md) for observed local tooling.
+This is the test contract for SelfReview 1.0.0, not a record of completed feature verification. Original source acquisition and installed/minimum VS Code launch feasibility are recorded in STATUS.md and docs/reports. Foundation candidate 7c5ed38 has a fresh Node24 build/check/unit/audit pass; independent code review and final two-version product UI checks remain pending. Coverage, integration harness, all-feature regression and release gates remain required.
 
 ## Ownership and evidence
 
