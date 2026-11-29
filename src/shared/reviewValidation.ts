@@ -56,7 +56,7 @@ export function validAnchor(value: unknown): value is ReviewAnchor {
         "contextHash",
         "mapping",
       ],
-      ["snapshotId", "blobOid"],
+      ["snapshotId", "blobOid", "legacyCommitHash"],
     ) &&
     safePath(value.path) &&
     (value.side === "old" || value.side === "new") &&
@@ -67,7 +67,9 @@ export function validAnchor(value: unknown): value is ReviewAnchor {
     boundedString(value.contextHash, 4096) &&
     isStringEnum(value.mapping, ["current", "outdated", "unmapped"]) &&
     (value.snapshotId === undefined || isId(value.snapshotId)) &&
-    (value.blobOid === undefined || isId(value.blobOid))
+    (value.blobOid === undefined || isId(value.blobOid)) &&
+    (value.legacyCommitHash === undefined ||
+      boundedString(value.legacyCommitHash, 256))
   );
 }
 

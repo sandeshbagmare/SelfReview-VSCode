@@ -4,6 +4,7 @@ import type {
   ReviewOperationEnvelope,
   ReviewBatchEnvelope,
   OperationReceipt,
+  ReviewAuthor,
 } from "../shared/review";
 export type {
   CommentOperation,
@@ -25,6 +26,11 @@ export interface ReviewOperationResult extends ReviewSnapshot {
 
 export type ReviewStoreListener = (snapshot: ReviewSnapshot) => void;
 
+/** Host-resolved authors for every incoming operation ID, including exact replays. Never JSON. */
+export interface ReviewMutationContext {
+  readonly authors: ReadonlyMap<string, ReviewAuthor>;
+}
+
 /** Extension-host-only serialized persistence boundary, implemented by the comment task. */
 export interface ReviewStore {
   load(repositoryId: string): Promise<Result<ReviewSnapshot>>;
@@ -32,9 +38,11 @@ export interface ReviewStore {
   subscribe(listener: ReviewStoreListener): () => void;
   apply(
     envelope: ReviewOperationEnvelope,
+    context: ReviewMutationContext,
   ): Promise<Result<ReviewOperationResult>>;
   applyBatch(
     envelope: ReviewBatchEnvelope,
+    context: ReviewMutationContext,
   ): Promise<Result<ReviewOperationResult>>;
   switchSession(sessionId: string): Promise<Result<ReviewSnapshot>>;
 }
