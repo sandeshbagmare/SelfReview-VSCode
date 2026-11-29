@@ -1,0 +1,62 @@
+{
+  "kind": "local-diagnostic-retention-index",
+  "sourceCommit": "d4c78c0bfbfa61089112ba5fd56b59996c8fd9e9",
+  "archivesDistributed": false,
+  "retainedRelativeTo": "planning docs/reports",
+  "archives": [
+    {
+      "relativePath": "T-001-ui-artifacts/harness-development-frozen7c",
+      "files": 13,
+      "treeSha256": "9f66ea706b12ef451a231410d81d2e82bd95a3feda3b7355800413c88b422909",
+      "retainedLocally": true,
+      "distributed": false
+    },
+    {
+      "relativePath": "T-001-ui-artifacts/harness-manage-locator-failure",
+      "files": 9,
+      "treeSha256": "1b426547474e20f6ce1fd09323e7a7897facffd4345ab5253ca275cd62ed8491",
+      "retainedLocally": true,
+      "distributed": false
+    },
+    {
+      "relativePath": "T-001-ui-artifacts/harness-normalization-failure",
+      "files": 9,
+      "treeSha256": "5c2742787a10c1354152847e7a67d91c1fade78e17c719a34d6bd6aca69e9487",
+      "retainedLocally": true,
+      "distributed": false
+    },
+    {
+      "relativePath": "T-001-ui-artifacts/harness-platform-script-nonce-failure",
+      "files": 9,
+      "treeSha256": "5f92962a50184b326a7221e2ecb5d6c08d983aa669f9e8f06b9ecc483d7e82f7",
+      "retainedLocally": true,
+      "distributed": false
+    },
+    {
+      "relativePath": "T-001-ui-artifacts/harness-preload-observer-failure",
+      "files": 9,
+      "treeSha256": "962b49641848cadd5543ffc7663617e99affae221ed844fab6682f7067395386",
+      "retainedLocally": true,
+      "distributed": false
+    }
+  ],
+  "finalRawEvidence": [
+    {
+      "version": "1.148.0",
+      "resultRelativePath": "T-001-ui-artifacts/1.148.0/result.json",
+      "resultSha256": "cbcde817a5b6c2a1559b11cba97e590f43e86e72d4dd6c1dae4ba3a3d50e5b7e",
+      "videoRelativePath": "T-001-ui-artifacts/1.148.0/video/page@766247f224dd250731f8005276f274d2.webm",
+      "videoSha256": "61ea91fa33457440ae98aa3a0f590cb7e9d12093ce5a0b519736fdbf71a3614e",
+      "distributed": false
+    },
+    {
+      "version": "1.90.0",
+      "resultRelativePath": "T-001-ui-artifacts/1.90.0/result.json",
+      "resultSha256": "04002990ff7341092969402ee52cd789642dc7bd1b830be4562d4308b2b15481",
+      "videoRelativePath": "T-001-ui-artifacts/1.90.0/video/page@361ed1f59d3ff2ee79836e2134f9a920.webm",
+      "videoSha256": "6b756101a26c143f1356ecb2c57b1377007dcbda3a45d124878637ed8643d281",
+      "distributed": false
+    }
+  ],
+  "treeHashMethod": "sha256 of sorted UTF-8 relative file path + NUL + SHA256(file bytes) + newline"
+}

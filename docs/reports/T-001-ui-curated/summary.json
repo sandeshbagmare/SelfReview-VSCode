@@ -1,0 +1,161 @@
+{
+  "kind": "curated-derivative-of-unchanged-local-ui-evidence",
+  "sourceCommit": "d4c78c0bfbfa61089112ba5fd56b59996c8fd9e9",
+  "sourceCleanBefore": true,
+  "sourceCleanAfter": true,
+  "results": [
+    {
+      "version": "1.148.0",
+      "status": "passed",
+      "stageChecks": 3,
+      "startedAt": "2026-11-29T14:33:12.045Z",
+      "finishedAt": "2026-11-29T14:34:29.988Z",
+      "runtime": {
+        "application": "1.148.0",
+        "electron": "43.8.10",
+        "electronMainNode": "24.22.1",
+        "chromium": "150.0.7871.250"
+      },
+      "actions": [
+        "Trusted only fixture through normal Manage/Trust page and waited for trusted state",
+        "Invoked contributed localized command",
+        "Closed review tab; actual frame detached",
+        "Reopened new review panel and reached connected state through real transport",
+        "Reloaded actual webview through Developer command; new document instance and connected UI observed",
+        "CSP blocked inert unsigned inline script probe"
+      ],
+      "computedStyles": [
+        {
+          "stage": "01-connected",
+          "padding": "24px",
+          "bodyFont": "13px",
+          "lineHeight": "20.8px",
+          "externalStylesheetLoaded": true,
+          "productScriptNonceMatches": true
+        },
+        {
+          "stage": "02-reopened",
+          "padding": "24px",
+          "bodyFont": "13px",
+          "lineHeight": "20.8px",
+          "externalStylesheetLoaded": true,
+          "productScriptNonceMatches": true
+        },
+        {
+          "stage": "03-reloaded",
+          "padding": "24px",
+          "bodyFont": "13px",
+          "lineHeight": "20.8px",
+          "externalStylesheetLoaded": true,
+          "productScriptNonceMatches": true
+        }
+      ],
+      "cspProbe": {
+        "inlineScriptRan": false,
+        "violations": [
+          {
+            "blockedURI": "inline",
+            "effectiveDirective": "script-src-elem"
+          }
+        ]
+      },
+      "uncaughtPageErrors": [],
+      "observationLimitations": [
+        "01-connected: preload observer did not retain host bootstrap envelope after VSCode document rewrite; actual connected and unavailable-tools UI observed through real transport",
+        "02-reopened: preload observer did not retain host bootstrap envelope after VSCode document rewrite; actual connected and unavailable-tools UI observed through real transport",
+        "03-reloaded: preload observer did not retain host bootstrap envelope after VSCode document rewrite; actual connected and unavailable-tools UI observed through real transport"
+      ],
+      "consoleClassification": {
+        "expectedInlineCspProbe": 1,
+        "vscodeInternalMarketplaceErrors": 10,
+        "unattributedNameResolutionErrors": 0
+      },
+      "recording": {
+        "bytes": 2958432,
+        "durationSeconds": 29.64,
+        "width": 1440,
+        "height": 900,
+        "fullPlaybackEnded": true,
+        "retention": "local-only setup recording; not approved public media"
+      },
+      "originalResultSha256": "cbcde817a5b6c2a1559b11cba97e590f43e86e72d4dd6c1dae4ba3a3d50e5b7e"
+    },
+    {
+      "version": "1.90.0",
+      "status": "passed",
+      "stageChecks": 3,
+      "startedAt": "2026-11-29T14:34:30.687Z",
+      "finishedAt": "2026-11-29T14:35:38.594Z",
+      "runtime": {
+        "application": "1.90.0",
+        "electron": "29.4.0",
+        "electronMainNode": "20.9.0",
+        "chromium": "122.0.6261.156"
+      },
+      "actions": [
+        "Kept fresh fixture restricted at initial prompt before normal explicit trust",
+        "Trusted only fixture through normal Manage/Trust page and waited for trusted state",
+        "Invoked contributed localized command",
+        "Closed review tab; actual frame detached",
+        "Reopened new review panel and reached connected state through real transport",
+        "Reloaded actual webview through Developer command; new document instance and connected UI observed",
+        "CSP blocked inert unsigned inline script probe"
+      ],
+      "computedStyles": [
+        {
+          "stage": "01-connected",
+          "padding": "24px",
+          "bodyFont": "13px",
+          "lineHeight": "20.8px",
+          "externalStylesheetLoaded": true,
+          "productScriptNonceMatches": true
+        },
+        {
+          "stage": "02-reopened",
+          "padding": "24px",
+          "bodyFont": "13px",
+          "lineHeight": "20.8px",
+          "externalStylesheetLoaded": true,
+          "productScriptNonceMatches": true
+        },
+        {
+          "stage": "03-reloaded",
+          "padding": "24px",
+          "bodyFont": "13px",
+          "lineHeight": "20.8px",
+          "externalStylesheetLoaded": true,
+          "productScriptNonceMatches": true
+        }
+      ],
+      "cspProbe": {
+        "inlineScriptRan": false,
+        "violations": [
+          {
+            "blockedURI": "inline",
+            "effectiveDirective": "script-src-elem"
+          }
+        ]
+      },
+      "uncaughtPageErrors": [],
+      "observationLimitations": [
+        "01-connected: preload observer did not retain host bootstrap envelope after VSCode document rewrite; actual connected and unavailable-tools UI observed through real transport",
+        "02-reopened: preload observer did not retain host bootstrap envelope after VSCode document rewrite; actual connected and unavailable-tools UI observed through real transport",
+        "03-reloaded: preload observer did not retain host bootstrap envelope after VSCode document rewrite; actual connected and unavailable-tools UI observed through real transport"
+      ],
+      "consoleClassification": {
+        "expectedInlineCspProbe": 1,
+        "vscodeInternalMarketplaceErrors": 0,
+        "unattributedNameResolutionErrors": 1
+      },
+      "recording": {
+        "bytes": 1713995,
+        "durationSeconds": 13.28,
+        "width": 1440,
+        "height": 900,
+        "fullPlaybackEnded": true,
+        "retention": "local-only setup recording; not approved public media"
+      },
+      "originalResultSha256": "04002990ff7341092969402ee52cd789642dc7bd1b830be4562d4308b2b15481"
+    }
+  ]
+}

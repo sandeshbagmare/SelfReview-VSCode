@@ -1,0 +1,22 @@
+{
+  "sourceCommit": "d4c78c0bfbfa61089112ba5fd56b59996c8fd9e9",
+  "sourceCleanBefore": true,
+  "lockfileSha256": "cbcbf91a3efb80a2ccead9c5a04f4a8e741b6c928fd5d0d97a98322e366c5412",
+  "artifactsAreIgnoredBuildOutputs": true,
+  "hashes": {
+    "package.json": "56a2a0d2a8f1dbd67045b7f5b5f461c1e71a84647c0b42b482e9cde0a5b339ce",
+    "package.nls.json": "7e34a436eb4d654d390d1a132ba785e1920e8d415d1b50c7a0ebbaee7a646427",
+    "LICENSE": "55c055ec43ba4afedf5dccf9909d90b418b7dce4bb513e835632fa25528ac378",
+    "extension-icon.png": "09210552526c57dc9932c77e9641508e59c0b70bb3935baf2a41006e16e4b822",
+    "out/extension.js": "d8c272f4d843758330a5f32bde157852e1d12d32dce0652a050e79f72afe97e4",
+    "media/webview.js": "d3334a8a4cb9f0ec83e5fe60de237fd862d626660c5ed57752079adc23651970",
+    "media/webview.css": "0557d75bf6a08dceeab208c7ddc2d7235ca733b9cd5f76990124ef6a1bda7e86"
+  },
+  "node": "v26.13.1",
+  "playwright": "1.65.1",
+  "os": {
+    "platform": "win32",
+    "release": "10.0.26200",
+    "arch": "x64"
+  }
+}

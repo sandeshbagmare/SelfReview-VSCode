@@ -1,1 +1,6 @@
 docs/reports/** -text whitespace=cr-at-eol
+docs/reports/T-001-ui-curated/** -text
+docs/reports/T-001-*.log -text
+docs/reports/T-001-*.json -text
+# Captured review patches retain their required blank context prefixes.
+docs/reports/*.diff -text -whitespace

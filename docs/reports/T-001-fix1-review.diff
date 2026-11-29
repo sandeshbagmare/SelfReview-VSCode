@@ -1,0 +1,1096 @@
+d4c78c0 fix: reject coercible and oversized review requests
+
+ src/commands/dispatch.ts       |  57 ++++++------
+ src/shared/protocol.ts         |  31 +++++--
+ src/shared/reviewValidation.ts |   7 +-
+ src/shared/theme.ts            |  10 +--
+ src/shared/validation.ts       | 156 +++++++++++++++++++++++++++++++--
+ src/store/schema.ts            |  17 ++--
+ tests/unit/dispatcher.test.ts  |  22 +++++
+ tests/unit/inputLimits.test.ts |  83 ++++++++++++++++++
+ tests/unit/theme.test.ts       |  22 +++++
+ tests/unit/validation.test.ts  | 193 +++++++++++++++++++++++++++++++++++++++++
+ 10 files changed, 546 insertions(+), 52 deletions(-)
+
+diff --git a/src/commands/dispatch.ts b/src/commands/dispatch.ts
+index 8a8ca00..bc06913 100644
+--- a/src/commands/dispatch.ts
++++ b/src/commands/dispatch.ts
+@@ -21,42 +21,47 @@ const readRequests = new Set([
+   "commits.list",
+ ]);
+ const denied = (messageKey: string): Result<never> =>
+   err({ code: "notAllowed", messageKey, retryable: false });
+ 
+ /** Rejects untrusted input and unavailable routes before host operations run. */
+ export async function dispatchRequest(
+   input: unknown,
+   context: DispatchContext,
+ ): Promise<ResponseEnvelope<unknown> | null> {
+-  if (
+-    !isRecord(input) ||
+-    !isId(input.requestId) ||
+-    input.requestId.length > 128
+-  )
+-    return null;
+-  const requestId = input.requestId;
+-  const response = (result: Result<unknown>): ResponseEnvelope<unknown> => ({
+-    protocolVersion: 1,
+-    type: "response",
+-    requestId,
+-    result,
+-  });
+-  const parsed = parseRequestEnvelope(input);
+-  if (!parsed.ok) return response(parsed);
+-  if (!context.trusted) return response(denied("protocol.workspaceUntrusted"));
+-  if (context.readOnly && !readRequests.has(parsed.value.type))
+-    return response(denied("protocol.readOnly"));
+-  if (parsed.value.type !== "bootstrap")
+-    return response(denied("protocol.routeNotAvailable"));
++  let response:
++    ((result: Result<unknown>) => ResponseEnvelope<unknown>) | undefined;
+   try {
++    if (
++      !isRecord(input) ||
++      !isId(input.requestId) ||
++      input.requestId.length > 128
++    )
++      return null;
++    const requestId = input.requestId;
++    response = (result) => ({
++      protocolVersion: 1,
++      type: "response",
++      requestId,
++      result,
++    });
++    const parsed = parseRequestEnvelope(input);
++    if (!parsed.ok) return response(parsed);
++    if (!context.trusted)
++      return response(denied("protocol.workspaceUntrusted"));
++    if (context.readOnly && !readRequests.has(parsed.value.type))
++      return response(denied("protocol.readOnly"));
++    if (parsed.value.type !== "bootstrap")
++      return response(denied("protocol.routeNotAvailable"));
+     return response(await context.bootstrap());
+   } catch {
+-    return response(
+-      err({
+-        code: "ioFailure",
+-        messageKey: "protocol.unexpectedFailure",
+-        retryable: true,
+-      }),
++    return (
++      response?.(
++        err({
++          code: "ioFailure",
++          messageKey: "protocol.unexpectedFailure",
++          retryable: true,
++        }),
++      ) ?? null
+     );
+   }
+ }
+diff --git a/src/shared/protocol.ts b/src/shared/protocol.ts
+index 905f24c..85be76b 100644
+--- a/src/shared/protocol.ts
++++ b/src/shared/protocol.ts
+@@ -1,20 +1,25 @@
+ import { err, ok, type Result } from "./result";
+ import { validateThemeSnapshot } from "./theme";
+ import { parseReviewOperation } from "./reviewValidation";
+ import {
+   isRecord,
+   exactKeys,
+   isId,
+   isSafeInteger,
+   validScope,
+   validLocator,
++  isStringEnum,
++  MAX_REQUEST_BYTES,
++  MAX_REQUEST_SERIALIZED_BYTES,
++  remoteLocatorExceedsLimits,
++  validateJsonSize,
+ } from "./validation";
+ 
+ export type RequestType =
+   | "bootstrap"
+   | "review.get"
+   | "review.apply"
+   | "diff.get"
+   | "diff.content"
+   | "diff.patch"
+   | "diff.context"
+@@ -122,21 +127,21 @@ function validPayload(
+       return (
+         exactKeys(payload, ["snapshotId", "fileId"]) &&
+         isId(payload.snapshotId) &&
+         isId(payload.fileId)
+       );
+     case "diff.content":
+       return (
+         exactKeys(payload, ["snapshotId", "fileId", "side"]) &&
+         isId(payload.snapshotId) &&
+         isId(payload.fileId) &&
+-        ["old", "new"].includes(String(payload.side))
++        isStringEnum(payload.side, ["old", "new"])
+       );
+     case "diff.context":
+       return (
+         exactKeys(payload, ["snapshotId", "fileId", "range"]) &&
+         isId(payload.snapshotId) &&
+         isId(payload.fileId) &&
+         isRecord(payload.range) &&
+         exactKeys(payload.range, ["startLine", "endLine"]) &&
+         isSafeInteger(payload.range.startLine) &&
+         isSafeInteger(payload.range.endLine) &&
+@@ -153,21 +158,21 @@ function validPayload(
+           "hunkId",
+           "firstChange",
+           "lastChange",
+         ]) &&
+         isId(payload.selection.fileId) &&
+         isId(payload.selection.hunkId) &&
+         isSafeInteger(payload.selection.firstChange) &&
+         isSafeInteger(payload.selection.lastChange) &&
+         payload.selection.firstChange >= 0 &&
+         payload.selection.lastChange >= payload.selection.firstChange &&
+-        ["stage", "unstage"].includes(String(payload.operation))
++        isStringEnum(payload.operation, ["stage", "unstage"])
+       );
+     case "git.applyPatch":
+       return exactKeys(payload, ["planId"]) && isId(payload.planId);
+     case "git.stageFiles":
+     case "git.unstageFiles":
+       return (
+         exactKeys(payload, ["snapshotId", "fileIds"]) &&
+         isId(payload.snapshotId) &&
+         isListOfIds(payload.fileIds)
+       );
+@@ -197,59 +202,75 @@ function validPayload(
+       return exactKeys(payload, ["locator"]) && validLocator(payload.locator);
+     case "description.push":
+       return (
+         exactKeys(payload, ["locator", "markdown", "expected"]) &&
+         validLocator(payload.locator) &&
+         typeof payload.markdown === "string" &&
+         new TextEncoder().encode(payload.markdown).length <= 1_048_576 &&
+         isRecord(payload.expected) &&
+         exactKeys(payload.expected, ["token", "mode"]) &&
+         isId(payload.expected.token) &&
+-        ["conditional", "preflight"].includes(String(payload.expected.mode))
++        isStringEnum(payload.expected.mode, ["conditional", "preflight"])
+       );
+     case "export.create":
+       return (
+         exactKeys(payload, ["sessionId", "format"]) &&
+         isId(payload.sessionId) &&
+-        ["markdown", "html"].includes(String(payload.format))
++        isStringEnum(payload.format, ["markdown", "html"])
+       );
+     case "bridge.copy":
+       return exactKeys(payload, ["sessionId"]) && isId(payload.sessionId);
+     case "theme.update":
+       return (
+         exactKeys(payload, ["snapshot"]) &&
+         validateThemeSnapshot(payload.snapshot).ok
+       );
+     case "viewer.open":
+       return (
+         exactKeys(payload, ["mode"]) &&
+-        ["owner", "readOnly", "static"].includes(String(payload.mode))
++        isStringEnum(payload.mode, ["owner", "readOnly", "static"])
+       );
+   }
+ }
+ 
+ export function parseRequestEnvelope(value: unknown): Result<RequestEnvelope> {
++  const size = validateJsonSize(
++    value,
++    MAX_REQUEST_BYTES,
++    MAX_REQUEST_SERIALIZED_BYTES,
++  );
++  if (!size.ok) return size;
+   if (
+     !isRecord(value) ||
+     !exactKeys(value, ["protocolVersion", "requestId", "type", "payload"])
+   )
+     return invalid("protocol.invalidEnvelope");
+   if (value.protocolVersion !== 1) return unsupported();
+   if (
+     typeof value.requestId !== "string" ||
+     value.requestId.length === 0 ||
+     value.requestId.length > 128 ||
+     !isId(value.requestId)
+   )
+     return invalid("protocol.invalidRequestId");
+   if (typeof value.type !== "string" || !requestTypes.has(value.type))
+     return invalid("protocol.invalidType");
++  if (
++    (value.type === "description.pull" || value.type === "description.push") &&
++    isRecord(value.payload) &&
++    remoteLocatorExceedsLimits(value.payload.locator)
++  )
++    return err({
++      code: "sizeLimit",
++      messageKey: "protocol.remoteSizeLimit",
++      retryable: false,
++    });
+   if (value.type === "review.apply" && isRecord(value.payload)) {
+     const operation = parseReviewOperation(value.payload.operation);
+     if (!operation.ok) return operation;
+   }
+   if (
+     !isRecord(value.payload) ||
+     !validPayload(value.type as RequestType, value.payload)
+   )
+     return invalid("protocol.invalidPayload");
+   return ok(value as unknown as RequestEnvelope);
+diff --git a/src/shared/reviewValidation.ts b/src/shared/reviewValidation.ts
+index 407dbd8..002b31d 100644
+--- a/src/shared/reviewValidation.ts
++++ b/src/shared/reviewValidation.ts
+@@ -1,14 +1,15 @@
+ import { err, ok, type Result } from "./result";
+ import type { ReviewAnchor, ReviewOperation } from "./review";
+ import {
+   boundedString,
++  isStringEnum,
+   exactKeys,
+   isId,
+   isRecord,
+   isSafeInteger,
+   safePath,
+   utf8Length,
+ } from "./validation";
+ 
+ export const severities = [
+   "blocker",
+@@ -22,26 +23,26 @@ export const reviewTags = [
+   "bug",
+   "security",
+   "performance",
+   "style",
+   "test",
+   "docs",
+ ] as const;
+ const validTags = (value: unknown): boolean =>
+   Array.isArray(value) &&
+   value.length <= 6 &&
+-  value.every((tag) => reviewTags.includes(tag)) &&
++  value.every((tag) => isStringEnum(tag, reviewTags)) &&
+   new Set(value).size === value.length;
+ const validBody = (value: unknown): boolean =>
+   boundedString(value, 64 * 1024) && value.trim().length > 0;
+ const validSeverity = (value: unknown): boolean =>
+-  severities.includes(value as (typeof severities)[number]);
++  isStringEnum(value, severities);
+ 
+ /** Validates portable anchors without interpreting them as filesystem paths. */
+ export function validAnchor(value: unknown): value is ReviewAnchor {
+   if (!isRecord(value)) return false;
+   if (value.kind === "review") return exactKeys(value, ["kind"]);
+   if (value.kind === "file")
+     return exactKeys(value, ["kind", "path"]) && safePath(value.path);
+   return (
+     value.kind === "range" &&
+     exactKeys(
+@@ -57,21 +58,21 @@ export function validAnchor(value: unknown): value is ReviewAnchor {
+       ],
+       ["snapshotId", "blobOid"],
+     ) &&
+     safePath(value.path) &&
+     (value.side === "old" || value.side === "new") &&
+     isSafeInteger(value.startLine) &&
+     isSafeInteger(value.endLine) &&
+     value.startLine > 0 &&
+     value.endLine >= value.startLine &&
+     boundedString(value.contextHash, 4096) &&
+-    ["current", "outdated", "unmapped"].includes(String(value.mapping)) &&
++    isStringEnum(value.mapping, ["current", "outdated", "unmapped"]) &&
+     (value.snapshotId === undefined || isId(value.snapshotId)) &&
+     (value.blobOid === undefined || isId(value.blobOid))
+   );
+ }
+ 
+ /** Validates complete command payloads before a store or handler sees them. */
+ export function parseReviewOperation(value: unknown): Result<ReviewOperation> {
+   const invalid = () =>
+     err({
+       code: "invalidInput",
+diff --git a/src/shared/theme.ts b/src/shared/theme.ts
+index b24e8ae..552c6a1 100644
+--- a/src/shared/theme.ts
++++ b/src/shared/theme.ts
+@@ -1,12 +1,12 @@
+ import type { Result } from "./result";
+-import { exactKeys } from "./validation";
++import { exactKeys, isStringEnum } from "./validation";
+ 
+ export type ThemeId =
+   | "vscode"
+   | "github-light"
+   | "github-dark"
+   | "bitbucket-light"
+   | "bitbucket-dark"
+   | "high-contrast";
+ export type HexColor = string;
+ export type ThemeSelection =
+@@ -80,28 +80,28 @@ export function validateTheme(input: unknown): Result<ThemeDocument> {
+   };
+   if (typeof input !== "object" || input === null || Array.isArray(input))
+     return { ok: false, error };
+   const value = input as Record<string, unknown>;
+   if (
+     !exactKeys(value, ["schemaVersion", "name", "base", "colors"]) ||
+     value.schemaVersion !== 1 ||
+     typeof value.name !== "string" ||
+     value.name.trim().length === 0 ||
+     value.name.length > 256 ||
+-    ![
++    !isStringEnum(value.base, [
+       "vscode",
+       "github-light",
+       "github-dark",
+       "bitbucket-light",
+       "bitbucket-dark",
+       "high-contrast",
+-    ].includes(String(value.base)) ||
++    ]) ||
+     typeof value.colors !== "object" ||
+     value.colors === null ||
+     Array.isArray(value.colors)
+   )
+     return { ok: false, error };
+   const colors = value.colors as Record<string, unknown>;
+   const keys = Object.keys(colors);
+   const tokens: ThemeToken[] = [
+     "canvas",
+     "subtle",
+@@ -159,28 +159,28 @@ export function validateThemeSnapshot(input: unknown): Result<ThemeSnapshot> {
+     messageKey: "theme.invalidSnapshot",
+     retryable: false,
+   };
+   if (typeof input !== "object" || input === null || Array.isArray(input))
+     return { ok: false, error };
+   const value = input as Record<string, unknown>;
+   const keys = Object.keys(value);
+   if (
+     keys.length !== 5 ||
+     value.schemaVersion !== 1 ||
+-    ![
++    !isStringEnum(value.source, [
+       "vscode",
+       "github-light",
+       "github-dark",
+       "bitbucket-light",
+       "bitbucket-dark",
+       "high-contrast",
+-    ].includes(String(value.source)) ||
++    ]) ||
+     !keys.includes("colors") ||
+     !keys.includes("editorFontFamily") ||
+     !keys.includes("editorFontSize") ||
+     typeof value.editorFontFamily !== "string" ||
+     value.editorFontFamily.length > 512 ||
+     typeof value.editorFontSize !== "number" ||
+     !Number.isFinite(value.editorFontSize) ||
+     value.editorFontSize < 6 ||
+     value.editorFontSize > 72
+   ) {
+diff --git a/src/shared/validation.ts b/src/shared/validation.ts
+index 7096508..5bd7970 100644
+--- a/src/shared/validation.ts
++++ b/src/shared/validation.ts
+@@ -1,13 +1,25 @@
++import { err, ok, type Result } from "./result";
+ import type { ReviewScope } from "./git";
+ import type { PullRequestLocator, RemoteRevision } from "./remote";
+ 
++export const MAX_REQUEST_BYTES = 1024 * 1024 + 16 * 1024;
++export const MAX_REQUEST_SERIALIZED_BYTES = 6 * 1024 * 1024 + 16 * 1024;
++export const MAX_REMOTE_ORIGIN_BYTES = 2048;
++export const MAX_REMOTE_SEGMENT_BYTES = 256;
++export const MAX_REMOTE_NAMESPACE_BYTES = 4096;
++
++export const isStringEnum = <T extends string>(
++  value: unknown,
++  allowed: readonly T[],
++): value is T => typeof value === "string" && allowed.includes(value as T);
++
+ export const isRecord = (value: unknown): value is Record<string, unknown> =>
+   typeof value === "object" && value !== null && !Array.isArray(value);
+ 
+ export function exactKeys(
+   value: Record<string, unknown>,
+   required: readonly string[],
+   optional: readonly string[] = [],
+ ): boolean {
+   const allowed = new Set([...required, ...optional]);
+   return (
+@@ -19,21 +31,23 @@ export function exactKeys(
+ export const isId = (value: unknown): value is string =>
+   typeof value === "string" &&
+   value.length > 0 &&
+   value.length <= 256 &&
+   !/[\u0000-\u001f\u007f]/.test(value);
+ export const isSafeInteger = (value: unknown): value is number =>
+   typeof value === "number" && Number.isSafeInteger(value);
+ export const utf8Length = (value: string): number =>
+   new TextEncoder().encode(value).length;
+ export const boundedString = (value: unknown, bytes: number): value is string =>
+-  typeof value === "string" && utf8Length(value) <= bytes;
++  typeof value === "string" &&
++  value.length <= bytes &&
++  utf8Length(value) <= bytes;
+ export const safePath = (value: unknown): value is string =>
+   typeof value === "string" &&
+   value.length > 0 &&
+   value.length <= 4096 &&
+   !/[\u0000-\u001f\\:]/.test(value) &&
+   !value.startsWith("/") &&
+   !value
+     .split("/")
+     .some((part) => part === ".." || part === "." || part === "");
+ export const utcIso = (value: unknown): value is string =>
+@@ -81,31 +95,163 @@ export function validLocator(value: unknown): value is PullRequestLocator {
+     !isRecord(value) ||
+     !exactKeys(value, ["repository", "number"]) ||
+     !isSafeInteger(value.number) ||
+     value.number < 1
+   )
+     return false;
+   const repo = value.repository;
+   if (
+     !isRecord(repo) ||
+     !exactKeys(repo, ["provider", "origin", "namespace", "name"]) ||
+-    !["github", "bitbucket", "gitlab"].includes(String(repo.provider)) ||
+-    typeof repo.origin !== "string" ||
++    !isStringEnum(repo.provider, ["github", "bitbucket", "gitlab"]) ||
++    !boundedString(repo.origin, MAX_REMOTE_ORIGIN_BYTES) ||
+     !Array.isArray(repo.namespace) ||
+     repo.namespace.length < 1 ||
+     repo.namespace.length > 20 ||
+-    !repo.namespace.every(isId) ||
+-    !isId(repo.name)
++    !repo.namespace.every(
++      (part) => isId(part) && boundedString(part, MAX_REMOTE_SEGMENT_BYTES),
++    ) ||
++    remoteLocatorExceedsLimits(value) ||
++    !isId(repo.name) ||
++    !boundedString(repo.name, MAX_REMOTE_SEGMENT_BYTES)
+   )
+     return false;
+   try {
+     const origin = new URL(repo.origin);
+     return (
+       origin.protocol === "https:" &&
+       origin.origin === repo.origin &&
+       !origin.username &&
+       !origin.password
+     );
+   } catch {
+     return false;
+   }
+ }
++
++/** Checks metadata budgets before URL parsing or concatenating a remote path. */
++export function remoteLocatorExceedsLimits(value: unknown): boolean {
++  if (!isRecord(value) || !isRecord(value.repository)) return false;
++  const repo = value.repository;
++  if (
++    typeof repo.origin === "string" &&
++    !boundedString(repo.origin, MAX_REMOTE_ORIGIN_BYTES)
++  )
++    return true;
++  if (
++    typeof repo.name === "string" &&
++    !boundedString(repo.name, MAX_REMOTE_SEGMENT_BYTES)
++  )
++    return true;
++  if (Array.isArray(repo.namespace)) {
++    if (repo.namespace.length > 20) return true;
++    let bytes = Math.max(0, repo.namespace.length - 1);
++    for (const part of repo.namespace) {
++      if (typeof part !== "string") continue;
++      if (!boundedString(part, MAX_REMOTE_SEGMENT_BYTES)) return true;
++      bytes += utf8Length(part);
++      if (bytes > MAX_REMOTE_NAMESPACE_BYTES) return true;
++    }
++  }
++  return false;
++}
++
++/** Measures bounded plain JSON without serializing it or invoking coercion hooks. */
++export function validateJsonSize(
++  input: unknown,
++  maxBytes: number,
++  maxSerializedBytes = maxBytes,
++): Result<void> {
++  let bytes = 0;
++  let serializedBytes = 0;
++  let tooLarge = false;
++  const active = new WeakSet<object>();
++  const add = (count: number, serializedCount = count): boolean => {
++    bytes += count;
++    serializedBytes += serializedCount;
++    if (bytes > maxBytes || serializedBytes > maxSerializedBytes)
++      tooLarge = true;
++    return !tooLarge;
++  };
++  const string = (value: string): boolean => {
++    if (
++      value.length >
++      Math.min(maxBytes - bytes - 2, maxSerializedBytes - serializedBytes - 2)
++    ) {
++      tooLarge = true;
++      return false;
++    }
++    if (!add(2)) return false;
++    for (let i = 0; i < value.length; i++) {
++      const code = value.charCodeAt(i);
++      let width = 1;
++      let decodedWidth: number | undefined;
++      if (code === 34 || code === 92 || [8, 9, 10, 12, 13].includes(code))
++        width = 2;
++      else if (code < 32) width = 6;
++      else if (code < 128) width = 1;
++      else if (code < 2048) width = 2;
++      else if (code >= 0xd800 && code <= 0xdbff) {
++        const next = value.charCodeAt(i + 1);
++        if (next >= 0xdc00 && next <= 0xdfff) {
++          width = 4;
++          i++;
++        } else width = 6;
++      } else if (code >= 0xdc00 && code <= 0xdfff) width = 6;
++      else width = 3;
++      if (code < 128) decodedWidth = 1;
++      else if (code >= 0xd800 && code <= 0xdfff && width === 6)
++        decodedWidth = 3;
++      if (!add(decodedWidth ?? width, width)) return false;
++    }
++    return true;
++  };
++  const visit = (value: unknown, depth: number): boolean => {
++    if (depth > 64) return false;
++    if (value === null) return add(4);
++    if (typeof value === "string") return string(value);
++    if (typeof value === "boolean") return add(value ? 4 : 5);
++    if (typeof value === "number")
++      return Number.isFinite(value) && add(JSON.stringify(value).length);
++    if (typeof value !== "object" || active.has(value)) return false;
++    const proto: unknown = Object.getPrototypeOf(value);
++    if (!Array.isArray(value) && proto !== Object.prototype && proto !== null)
++      return false;
++    active.add(value);
++    let valid = true;
++    if (Array.isArray(value)) {
++      if (!add(value.length ? value.length + 1 : 2)) return false;
++      for (let i = 0; valid && i < value.length; i++) {
++        const property = Object.getOwnPropertyDescriptor(value, i);
++        valid =
++          !!property && "value" in property && visit(property.value, depth + 1);
++      }
++    } else {
++      valid = add(2);
++      let count = 0;
++      for (const key in value) {
++        if (!valid) break;
++        if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
++        const property = Object.getOwnPropertyDescriptor(value, key);
++        valid =
++          !!property &&
++          "value" in property &&
++          (count++ === 0 || add(1)) &&
++          string(key) &&
++          add(1) &&
++          visit(property.value, depth + 1);
++      }
++    }
++    active.delete(value);
++    return valid;
++  };
++  try {
++    if (visit(input, 0)) return ok(undefined);
++  } catch {
++    /* Accessor/proxy failures are invalid data, never host exceptions. */
++  }
++  return err({
++    code: tooLarge ? "sizeLimit" : "invalidInput",
++    messageKey: tooLarge ? "protocol.sizeLimit" : "protocol.invalidJson",
++    retryable: false,
++  });
++}
+diff --git a/src/store/schema.ts b/src/store/schema.ts
+index 62d0840..e08b1f3 100644
+--- a/src/store/schema.ts
++++ b/src/store/schema.ts
+@@ -15,20 +15,22 @@ import {
+   exactKeys as hasExactKeys,
+   isId as safeId,
+   boundedString,
+   safePath,
+   utcIso,
+   isSafeInteger as safeInteger,
+   validScope as parseScope,
+   validLocator,
+   validRevision,
+   utf8Length,
++  isStringEnum,
++  validateJsonSize,
+ } from "../shared/validation";
+ 
+ const MAX_TITLE_CODE_POINTS = 256;
+ const MAX_DESCRIPTION_BYTES = 1024 * 1024;
+ const MAX_COMMENT_BYTES = 64 * 1024;
+ const MAX_PROMPT_BYTES = 16 * 1024;
+ const MAX_THREADS = 10_000;
+ const MAX_COMMENTS = 100_000;
+ const severity = new Set<string>([
+   "blocker",
+@@ -75,27 +77,27 @@ function parseDescription(value: unknown): value is DescriptionState {
+       ["repositoryId", "localMarkdown", "syncState"],
+       ["baseMarkdown", "remoteRevision", "pairing"],
+     ) &&
+     safeId(value.repositoryId) &&
+     boundedString(value.localMarkdown, MAX_DESCRIPTION_BYTES) &&
+     (value.baseMarkdown === undefined ||
+       boundedString(value.baseMarkdown, MAX_DESCRIPTION_BYTES)) &&
+     (value.remoteRevision === undefined ||
+       validRevision(value.remoteRevision)) &&
+     (value.pairing === undefined || validLocator(value.pairing)) &&
+-    [
++    isStringEnum(value.syncState, [
+       "unpaired",
+       "inSync",
+       "localChanges",
+       "remoteChanged",
+       "conflict",
+-    ].includes(String(value.syncState))
++    ])
+   );
+ }
+ 
+ function parseAuthor(value: unknown): value is ReviewAuthor {
+   return (
+     isRecord(value) &&
+     hasExactKeys(value, ["id", "displayName", "kind"]) &&
+     safeId(value.id) &&
+     boundedString(value.displayName, 4096) &&
+     typeof value.kind === "string" &&
+@@ -233,26 +235,25 @@ function parseActivity(value: unknown): value is ActivityEntry {
+     boundedString(value.kind, 256) &&
+     parseAuthor(value.actor) &&
+     utcIso(value.createdAt) &&
+     (value.entityIds === undefined ||
+       (Array.isArray(value.entityIds) && value.entityIds.every(safeId)))
+   );
+ }
+ 
+ export function parseReviewSession(value: unknown): Result<ReviewSession> {
+   if (!isRecord(value)) return error("review.invalidDocument");
+-  try {
+-    if (utf8Length(JSON.stringify(value)) > 16 * 1024 * 1024)
+-      return sizeError();
+-  } catch {
+-    return error("review.invalidDocument");
+-  }
++  const size = validateJsonSize(value, 16 * 1024 * 1024);
++  if (!size.ok)
++    return size.error.code === "sizeLimit"
++      ? sizeError()
++      : error("review.invalidDocument");
+   if (
+     typeof value.title === "string" &&
+     [...value.title].length > MAX_TITLE_CODE_POINTS
+   )
+     return sizeError();
+   if (
+     isRecord(value.description) &&
+     [value.description.localMarkdown, value.description.baseMarkdown].some(
+       (text) =>
+         typeof text === "string" && utf8Length(text) > MAX_DESCRIPTION_BYTES,
+diff --git a/tests/unit/dispatcher.test.ts b/tests/unit/dispatcher.test.ts
+index c8b0894..455506f 100644
+--- a/tests/unit/dispatcher.test.ts
++++ b/tests/unit/dispatcher.test.ts
+@@ -96,10 +96,32 @@ describe("webview security policy", () => {
+       nonce: "testnonce",
+     });
+     expect(html).toContain("default-src 'none'");
+     expect(html).toContain("script-src 'nonce-testnonce'");
+     expect(html).toContain("style-src vscode-resource:");
+     expect(html).not.toMatch(/unsafe-inline|unsafe-eval|https?:/);
+     expect(html).toContain('nonce="testnonce"');
+     expect(html).toContain('href="vscode-resource:/media/webview.css"');
+   });
+ });
++
++it("keeps malformed JSON enum failures inside the host response boundary", async () => {
++  const result = dispatchRequest(
++    { ...request, type: "viewer.open", payload: { mode: { toString: null } } },
++    { trusted: true, readOnly: false, bootstrap },
++  );
++  await expect(result).resolves.toMatchObject({
++    requestId: "r1",
++    result: { ok: false, error: { code: "invalidInput" } },
++  });
++});
++
++it("contains an unreadable request identity inside the dispatch boundary", async () => {
++  const input = Object.defineProperty({}, "requestId", {
++    get: () => {
++      throw new Error("Unreadable input");
++    },
++  });
++  await expect(
++    dispatchRequest(input, { trusted: true, readOnly: false, bootstrap }),
++  ).resolves.toBeNull();
++});
+diff --git a/tests/unit/inputLimits.test.ts b/tests/unit/inputLimits.test.ts
+new file mode 100644
+index 0000000..e6e7248
+--- /dev/null
++++ b/tests/unit/inputLimits.test.ts
+@@ -0,0 +1,83 @@
++import { describe, expect, it } from "vitest";
++import { validateJsonSize } from "../../src/shared/validation";
++
++// Literal byte counts include JSON syntax and UTF-8 text.
++describe("bounded JSON traversal", () => {
++  it.each([
++    ["x", 3],
++    ["\u00e9", 4],
++    ["\ud83d\ude00", 6],
++    ["\n", 4],
++    ["\ud800", 8],
++    [[true, false, null], 17],
++    [{ a: 0, b: "x" }, 15],
++  ] as const)(
++    "accepts exactly the serialized byte boundary",
++    (value, bytes) => {
++      expect(validateJsonSize(value, bytes).ok).toBe(true);
++      expect(validateJsonSize(value, bytes - 1)).toMatchObject({
++        ok: false,
++        error: { code: "sizeLimit" },
++      });
++    },
++  );
++  it("rejects cycles and excessive nesting and accepts repeated non-cyclic references", () => {
++    const cycle: Record<string, unknown> = {};
++    cycle.self = cycle;
++    expect(validateJsonSize(cycle, 10000)).toMatchObject({
++      ok: false,
++      error: { code: "invalidInput" },
++    });
++    let nested: unknown = null;
++    for (let i = 0; i < 66; i++) nested = { nested };
++    expect(validateJsonSize(nested, 10000).ok).toBe(false);
++    const shared = { a: "value" };
++    expect(validateJsonSize([shared, shared], 10000).ok).toBe(true);
++  });
++  it.each([
++    undefined,
++    Number.NaN,
++    Number.POSITIVE_INFINITY,
++    1n,
++    () => {},
++    Symbol("value"),
++    new Date(),
++  ])("rejects non-JSON values", (value) => {
++    expect(validateJsonSize({ value }, 10000)).toMatchObject({
++      ok: false,
++      error: { code: "invalidInput" },
++    });
++  });
++  it("rejects getters and toJSON hooks without invoking them", () => {
++    let invoked = false;
++    const getter = Object.defineProperty({}, "value", {
++      enumerable: true,
++      get: () => {
++        invoked = true;
++        throw new Error("must not run");
++      },
++    });
++    const custom = {
++      toJSON: () => {
++        invoked = true;
++        throw new Error("must not run");
++      },
++    };
++    expect(validateJsonSize(getter, 10000).ok).toBe(false);
++    expect(validateJsonSize(custom, 10000).ok).toBe(false);
++    expect(invoked).toBe(false);
++  });
++});
++
++it("enforces decoded and serialized budgets independently", () => {
++  const value = "\u0000".repeat(4);
++  expect(validateJsonSize(value, 6, 26).ok).toBe(true);
++  expect(validateJsonSize(value, 5, 26)).toMatchObject({
++    ok: false,
++    error: { code: "sizeLimit" },
++  });
++  expect(validateJsonSize(value, 6, 25)).toMatchObject({
++    ok: false,
++    error: { code: "sizeLimit" },
++  });
++});
+diff --git a/tests/unit/theme.test.ts b/tests/unit/theme.test.ts
+index 59d119d..6cc277d 100644
+--- a/tests/unit/theme.test.ts
++++ b/tests/unit/theme.test.ts
+@@ -85,10 +85,32 @@ it("validates snapshot schema, source and literal tokens", () => {
+     editorFontSize: 13,
+   };
+   expect(validateThemeSnapshot(snapshot).ok).toBe(true);
+   expect(validateThemeSnapshot({ ...snapshot, schemaVersion: 2 }).ok).toBe(
+     false,
+   );
+   expect(validateThemeSnapshot({ ...snapshot, source: "untrusted" }).ok).toBe(
+     false,
+   );
+ });
++
++it("rejects array/object theme enums without coercion", () => {
++  const snapshot = {
++    schemaVersion: 1,
++    source: "vscode",
++    colors: validTheme.colors,
++    editorFontFamily: "Consolas",
++    editorFontSize: 13,
++  };
++  expect(validateTheme({ ...validTheme, base: ["github-light"] }).ok).toBe(
++    false,
++  );
++  expect(validateThemeSnapshot({ ...snapshot, source: ["vscode"] }).ok).toBe(
++    false,
++  );
++  expect(() =>
++    validateTheme({ ...validTheme, base: { toString: null } }),
++  ).not.toThrow();
++  expect(() =>
++    validateThemeSnapshot({ ...snapshot, source: { toString: null } }),
++  ).not.toThrow();
++});
+diff --git a/tests/unit/validation.test.ts b/tests/unit/validation.test.ts
+index 707f3e9..80fda37 100644
+--- a/tests/unit/validation.test.ts
++++ b/tests/unit/validation.test.ts
+@@ -1,13 +1,14 @@
+ import { describe, expect, it } from "vitest";
+ import { parseRequestEnvelope } from "../../src/shared/protocol";
+ import { parseReviewSession } from "../../src/store/schema";
++import { parseReviewOperation } from "../../src/shared/reviewValidation";
+ 
+ const timestamp = "2026-11-29T00:00:00.000Z";
+ const comment = {
+   id: "c1",
+   body: "Check this case",
+   author: { id: "u1", displayName: "Reviewer", kind: "user" },
+   createdAt: timestamp,
+ };
+ const thread = {
+   id: "t1",
+@@ -189,10 +190,202 @@ describe("request validation trust boundary", () => {
+   );
+   it("rejects NUL in a request identity", () => {
+     expect(
+       parseRequestEnvelope({
+         ...request("bootstrap", {}),
+         requestId: "bad\0id",
+       }).ok,
+     ).toBe(false);
+   });
+ });
++
++const locator = (origin = "https://example.test") => ({
++  repository: {
++    provider: "github",
++    origin,
++    namespace: ["owner"],
++    name: "repo",
++  },
++  number: 1,
++});
++
++describe("strict JSON enum types", () => {
++  const cases = [
++    ["diff.content", { snapshotId: "s1", fileId: "f1", side: ["old"] }],
++    [
++      "git.planPatch",
++      {
++        snapshotId: "s1",
++        selection: {
++          fileId: "f1",
++          hunkId: "h1",
++          firstChange: 0,
++          lastChange: 0,
++        },
++        operation: ["stage"],
++      },
++    ],
++    [
++      "description.push",
++      {
++        locator: locator(),
++        markdown: "",
++        expected: { token: "r1", mode: ["conditional"] },
++      },
++    ],
++    ["export.create", { sessionId: "s1", format: ["markdown"] }],
++    ["viewer.open", { mode: ["owner"] }],
++    [
++      "description.pull",
++      {
++        locator: {
++          ...locator(),
++          repository: { ...locator().repository, provider: ["github"] },
++        },
++      },
++    ],
++  ] as const;
++  it.each(cases)("rejects array-valued %s enums", (type, payload) => {
++    expect(parseRequestEnvelope(request(type, payload))).toMatchObject({
++      ok: false,
++      error: { code: "invalidInput" },
++    });
++  });
++  it.each([{ toString: null }, { toString: "owner" }])(
++    "never coerces plain JSON objects to enum strings",
++    (mode) => {
++      expect(() =>
++        parseRequestEnvelope(request("viewer.open", { mode })),
++      ).not.toThrow();
++      expect(parseRequestEnvelope(request("viewer.open", { mode })).ok).toBe(
++        false,
++      );
++    },
++  );
++  it("rejects a non-string stored sync state", () => {
++    expect(
++      parseReviewSession({
++        ...session,
++        description: { ...session.description, syncState: ["unpaired"] },
++      }).ok,
++    ).toBe(false);
++    expect(() =>
++      parseReviewSession({
++        ...session,
++        description: { ...session.description, syncState: { toString: null } },
++      }),
++    ).not.toThrow();
++  });
++  it("rejects non-string operation anchor mappings without coercion", () => {
++    const operation = {
++      type: "thread.add",
++      anchor: {
++        kind: "range",
++        path: "src/example.ts",
++        side: "new",
++        startLine: 1,
++        endLine: 1,
++        contextHash: "hash",
++        mapping: ["current"],
++      },
++      severity: "minor",
++      tags: [],
++      body: "Review",
++    };
++    expect(parseReviewOperation(operation).ok).toBe(false);
++    expect(() =>
++      parseReviewOperation({
++        ...operation,
++        anchor: { ...operation.anchor, mapping: { toString: null } },
++      }),
++    ).not.toThrow();
++  });
++});
++
++describe("bounded transport metadata", () => {
++  it("rejects a 17 MiB remote origin with a sizeLimit before URL parsing", () => {
++    expect(
++      parseRequestEnvelope(
++        request("description.pull", {
++          locator: locator("https://" + "a".repeat(17 * 1024 * 1024) + ".test"),
++        }),
++      ),
++    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
++  });
++  it("accepts exactly 2048 UTF-8 bytes of origin and rejects the next byte", () => {
++    const origin = "https://" + "a".repeat(2035) + ".test";
++    expect(
++      parseRequestEnvelope(
++        request("description.pull", { locator: locator(origin) }),
++      ).ok,
++    ).toBe(true);
++    expect(
++      parseRequestEnvelope(
++        request("description.pull", { locator: locator(origin + "a") }),
++      ),
++    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
++  });
++  it("bounds namespace segment bytes as well as namespace path bytes", () => {
++    const value = locator();
++    expect(
++      parseRequestEnvelope(
++        request("description.pull", {
++          locator: {
++            ...value,
++            repository: {
++              ...value.repository,
++              namespace: ["\u00e9".repeat(129)],
++            },
++          },
++        }),
++      ),
++    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
++    expect(
++      parseRequestEnvelope(
++        request("description.pull", {
++          locator: {
++            ...value,
++            repository: {
++              ...value.repository,
++              namespace: Array(17).fill("a".repeat(256)),
++            },
++          },
++        }),
++      ),
++    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
++  });
++  it("preserves the full 1 MiB description allowance inside bounded framing", () => {
++    expect(
++      parseRequestEnvelope(
++        request("description.push", {
++          locator: locator(),
++          markdown: "x".repeat(1024 * 1024),
++          expected: { token: "r1", mode: "conditional" },
++        }),
++      ).ok,
++    ).toBe(true);
++  });
++  it("returns sizeLimit for oversized unknown payloads before route validation", () => {
++    expect(
++      parseRequestEnvelope(
++        request("bootstrap", { extra: "x".repeat(1024 * 1024 + 16 * 1024) }),
++      ),
++    ).toMatchObject({ ok: false, error: { code: "sizeLimit" } });
++  });
++});
++
++it.each(['"\\', "\u0000"])(
++  "preserves a full 1 MiB description even when JSON escaping expands it",
++  (character) => {
++    const markdown = character.repeat((1024 * 1024) / character.length);
++    expect(Buffer.byteLength(markdown, "utf8")).toBe(1024 * 1024);
++    expect(
++      parseRequestEnvelope(
++        request("description.push", {
++          locator: locator(),
++          markdown,
++          expected: { token: "r1", mode: "conditional" },
++        }),
++      ).ok,
++    ).toBe(true);
++  },
++);

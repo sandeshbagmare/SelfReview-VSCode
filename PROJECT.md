@@ -1,6 +1,6 @@
 # SelfReview 1.0.0
 
-Status: Phase 0 recovery in progress, 2026-11-29. This planning workspace is separate from the recovered original source and foundation task worktree. Independent source audit and real VS Code launch feasibility now exist; no product feature or release is verified. See STATUS.md and docs/reports/resume-20261129.md.
+Status: Phase 0 harness implementation, 2026-11-29. Planning/recovery drafts are retained separately from canonical source and task worktrees. Independent source audit and real VS Code launch feasibility now exist; no product feature or release is verified. See STATUS.md and docs/reports/resume-20261129.md.
 
 ## Product
 
@@ -59,7 +59,7 @@ All seventy requested features remain in FEATURES.md. The manager owns FEATURES.
 
 ## Source provenance and known unknowns
 
-Read-only public-source inspection on 2026-11-29 found package version 0.1.3, a React webview, esbuild, simple-git and a version-1 comments file. The recovered original source is now pinned at upstream main commit `2c0e2e369dfc0bc9d78abd0359483c34f8631165`, with its eight-commit history preserved. Original lockfile installation and production compile passed, but its strict typecheck failed with 29 diagnostics and the dependency audit reported 16 vulnerabilities. Interrupted foundation changes are preserved in the canonical task worktree and undergoing implementation/review.
+Read-only public-source inspection on 2026-11-29 found package version 0.1.3, a React webview, esbuild, simple-git and a version-1 comments file. The recovered original source is now pinned at upstream main commit `2c0e2e369dfc0bc9d78abd0359483c34f8631165`, with its eight-commit history preserved. Original lockfile installation and production compile passed, but its strict typecheck failed with 29 diagnostics and the dependency audit reported 16 vulnerabilities. The strict foundation and reviewed boundary fixes are integrated after exact-commit two-version UI smoke; T-002 is implementing reproducible harnesses.
 
 Inspected sources:
 
@@ -73,4 +73,4 @@ Inspected sources:
 
 The public source has provider SDKs and credential commands that must be removed, an incorrect repository URL in the manifest, a naive diff parser, a storage load race and silent corruption handling. These observations guide the source audit; they are not a substitute for reproducing findings against the pinned checkout.
 
-Unresolved implementation gates: audited exact dependency/Node24 readiness, current marketplace publisher spelling, minimum/latest VS Code runtime compatibility, syntax-token fidelity, cross-process file races, split-index behavior, actual UI reference comparison and cross-platform test machines. Installed VS Code1.148.0 launch and actual Svelte webview rendering are proven feasible with sandbox unchanged; these are not feature or compatibility sign-offs.
+Unresolved implementation gates: current marketplace publisher spelling, full-feature minimum/latest VS Code runtime compatibility, syntax-token fidelity, cross-process file races, split-index behavior, actual UI reference comparison and cross-platform test machines. Installed VS Code1.148.0 launch and actual Svelte webview rendering are proven feasible with sandbox unchanged; these are not feature or compatibility sign-offs.

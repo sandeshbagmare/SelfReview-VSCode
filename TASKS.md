@@ -1,12 +1,12 @@
 # TASKS
 
-The original source history and canonical T-000/T-001 task branches are available. The foundation candidate is committed and undergoing independent review/UI testing; subsequent feature tasks remain queued. All 70 features remain in scope. Planning documents and bootstrap evidence do not satisfy feature verification gates.
+The original source history and canonical T-000/T-001 task branches are available. The foundation is independently reviewed, two-version UI smoke-tested and integrated; T-002 is implementing the reproducible harness before feature tasks. All 70 features remain in scope. Planning documents and bootstrap evidence do not satisfy feature verification gates.
 
 | ID | Phase | Task | Feature IDs | Slot | Branch | State | Depends on | Acceptance criteria |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | T-000 | 0 | Acquire existing source and toolchain | none | 2 | feature/T-000-source | Verified | none | Clone original history; inspect clean status, manifest, licence and lockfile; install pinned audited dependencies. Preserve all user work. |
-| T-001 | 0 | Strict host/webview foundation and contracts | none | 2 | feature/T-001-foundation | In review | T-000 | Svelte webview activates; strict TS, lint, format, CSP and validated messages; GitService, RemoteProvider and v2 schema contracts merged. |
-| T-002 | 0 | Four-layer test harness and CI | none | 10 | feature/T-002-harness | Backlog | T-001 | Unit coverage 85% overall and 95% diff/staging/export; official host runner; Electron/browser artifacts; 3 OS and latest/min VS Code CI matrix. |
+| T-001 | 0 | Strict host/webview foundation and contracts | none | 2 | feature/T-001-foundation | Verified | T-000 | Svelte webview activates; strict TS, lint, format, CSP and validated messages; GitService, RemoteProvider and v2 schema contracts merged. |
+| T-002 | 0 | Four-layer test harness and CI | none | 10 | feature/T-002-harness | In progress | T-001 | Unit coverage 85% overall and 95% diff/staging/export; official host runner; Electron/browser artifacts; 3 OS and latest/min VS Code CI matrix. |
 | T-003 | 1 | Git repository detection and review scopes | 27,28,38 | 3 | feature/T-003-scopes | Backlog | T-001,T-002 | Working/staged/commit/range/branch scopes match Git in throwaway repos, including empty HEAD, unicode, worktrees and multi-root isolation. |
 | T-004 | 1 | Diff model and split/unified core | 1-6 | 4 | feature/T-004-diff-core | Backlog | T-003 | Faithful file cards/tree/status/counts, line selection, native theme syntax tokens; parser fixtures at 95% coverage; independent visual evidence. |
 | T-005 | 1 | Versioned comment store and migration | 13,17,20-22 | 5 | feature/T-005-comments | Backlog | T-001,T-002 | Preserve legacy comments; atomic validated revisioned storage; six severities, replies, edit/delete undo and resolution; corruption never clears data. |

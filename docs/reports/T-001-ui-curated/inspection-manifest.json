@@ -1,0 +1,14 @@
+{
+  "sourceCommit": "d4c78c0bfbfa61089112ba5fd56b59996c8fd9e9",
+  "inspectedAt": "2026-11-29",
+  "publicationScope": "Final foundation screenshots, sanitized result summary, exact asset metadata and diagnostic checksums only. Raw setup media/scripts/logs/history remain local.",
+  "inspectedScreenshots": {
+    "1.148.0/01-connected.png": "d3e2351616cfbd44216f4f5d64285ae0171399b0fd63baa2ec7412195cffa028",
+    "1.148.0/02-reopened.png": "d3e2351616cfbd44216f4f5d64285ae0171399b0fd63baa2ec7412195cffa028",
+    "1.148.0/03-reloaded.png": "d3e2351616cfbd44216f4f5d64285ae0171399b0fd63baa2ec7412195cffa028",
+    "1.90.0/01-connected.png": "af9ad4f36488714ac2d9b5213af44ad67841abab385397b1cff623c915a4c6c7",
+    "1.90.0/02-reopened.png": "333a83c179ea5d7209baacbc834967b1d2c24b0cd95ed9f4772f74489bdddf4b",
+    "1.90.0/03-reloaded.png": "333a83c179ea5d7209baacbc834967b1d2c24b0cd95ed9f4772f74489bdddf4b"
+  },
+  "videoReview": "Original recordings fully decoded to ended; full timeline two-second sampled storyboards inspected. Raw recordings/storyboards not distributed. No frame-by-frame manual release-video approval."
+}
