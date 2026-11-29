@@ -20,9 +20,18 @@ represent completed review features or release approval.
 
 Install the pinned test browser with `npx --no-install playwright install chromium`.
 Linux GUI runs need an X server, such as `xvfb-run -a npm run test:integration`.
-The harness keeps the Chromium and Electron sandboxes enabled. A host without
-working sandbox support must report that environment failure rather than pass
-security-disabling switches.
+The harness keeps the Chromium and Electron sandboxes enabled. On GitHub-hosted
+Linux x64 jobs, `tests/ci/linux-sandbox.mjs setup` resolves the pinned installed
+headless shell and loads a root-owned AppArmor `userns` allowance attached only
+to its canonical executable path. It follows Chromium's documented
+[per-executable setup](https://chromium.googlesource.com/chromium/src/+/main/docs/security/apparmor-userns-restrictions.md)
+without changing global namespace restrictions or profiling VS Code. Unknown
+policy, parser incompatibility and unsafe paths fail with retained diagnostics.
+Before/after policy and bounded kernel audit records, plus coverage/native/UI
+`DEBUG=pw:browser` launch logs, are retained in `.test-out/diagnostics/` even on
+failure; the original check exit codes remain gates. The generic Electron launch
+failures still require their own stderr evidence. Other hosts must provide
+working sandbox support; security-disabling switches are never a fallback.
 
 ## Coverage scope
 

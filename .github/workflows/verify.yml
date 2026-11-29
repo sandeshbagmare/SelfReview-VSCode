@@ -32,6 +32,9 @@ jobs:
       - run: npm ci --no-fund
       - name: Install test browser
         run: npx --no-install playwright install --with-deps chromium
+      - name: Exact Linux coverage sandbox and policy evidence
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: node tests/ci/linux-sandbox.mjs setup
       - name: Strict TypeScript and Svelte
         if: ${{ !cancelled() }}
         run: npm run typecheck
@@ -47,18 +50,36 @@ jobs:
       - name: Source coverage
         if: ${{ !cancelled() }}
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:coverage; else npm run test:coverage; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            mkdir -p .test-out/diagnostics
+            DEBUG=pw:browser xvfb-run -a npm run test:coverage 2>&1 | tee .test-out/diagnostics/coverage-launch.log
+          else npm run test:coverage; fi
+      - name: Linux policy after coverage
+        if: ${{ always() && runner.os == 'Linux' }}
+        run: node tests/ci/linux-sandbox.mjs diagnostics after-coverage
       - name: Production bundle and import graph
         if: ${{ !cancelled() }}
         run: npm run build && npm run check:bundle && npm run check:graph
       - name: Official extension-host protocol
         if: ${{ !cancelled() }}
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:integration; else npm run test:integration; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            mkdir -p .test-out/diagnostics
+            DEBUG=pw:browser xvfb-run -a npm run test:integration 2>&1 | tee .test-out/diagnostics/native-launch.log
+          else npm run test:integration; fi
+      - name: Linux policy after native protocol
+        if: ${{ always() && runner.os == 'Linux' }}
+        run: node tests/ci/linux-sandbox.mjs diagnostics after-native
       - name: Actual VS Code UI
         if: ${{ !cancelled() }}
         run: |
-          if [ "$RUNNER_OS" = "Linux" ]; then xvfb-run -a npm run test:ui; else npm run test:ui; fi
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            mkdir -p .test-out/diagnostics
+            DEBUG=pw:browser xvfb-run -a npm run test:ui 2>&1 | tee .test-out/diagnostics/ui-launch.log
+          else npm run test:ui; fi
+      - name: Linux policy after UI
+        if: ${{ always() && runner.os == 'Linux' }}
+        run: node tests/ci/linux-sandbox.mjs diagnostics after-ui
       - name: Dependency audit
         if: ${{ !cancelled() }}
         run: npm audit
@@ -69,6 +90,7 @@ jobs:
           path: |
             coverage/
             .test-out/graphs/
+            .test-out/diagnostics/
             tests/integration/artifacts/
             tests/ui/artifacts/
           retention-days: 14
