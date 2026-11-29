@@ -12,9 +12,23 @@
   },
   "include": [
     "src/webview-svelte/**/*.ts",
+    "src/webview-svelte/**/*.tsx",
+    "src/webview-svelte/**/*.mts",
+    "src/webview-svelte/**/*.cts",
     "src/webview-svelte/**/*.svelte",
-    "src/webview-svelte/**/*.d.ts",
-    "src/shared/**/*.ts"
+    "src/shared/**/*.ts",
+    "src/shared/**/*.tsx",
+    "src/shared/**/*.mts",
+    "src/shared/**/*.cts"
   ],
-  "exclude": ["node_modules", "src/webview"]
+  "exclude": [
+    "node_modules",
+    "src/webview/App.tsx",
+    "src/webview/index.tsx",
+    "src/webview/vscodeApi.ts",
+    "src/webview/components/Activity.tsx",
+    "src/webview/components/Commits.tsx",
+    "src/webview/components/DiffView.tsx",
+    "src/webview/components/Overview.tsx"
+  ]
 }

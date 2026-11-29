@@ -13,8 +13,22 @@
     "src/commands/dispatch.ts",
     "src/panel/html.ts",
     "package.json",
-    "tests/**/*.ts",
     "src/webview-svelte/svelte.d.ts",
-    "vitest.config.mts"
+    "vitest.config.mts",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    "tests/**/*.mts",
+    "tests/**/*.cts"
+  ],
+  "exclude": [
+    "node_modules",
+    ".vscode-test",
+    "src/webview/App.tsx",
+    "src/webview/index.tsx",
+    "src/webview/vscodeApi.ts",
+    "src/webview/components/Activity.tsx",
+    "src/webview/components/Commits.tsx",
+    "src/webview/components/DiffView.tsx",
+    "src/webview/components/Overview.tsx"
   ]
 }

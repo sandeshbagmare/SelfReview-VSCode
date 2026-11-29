@@ -71,3 +71,52 @@ test("rejects existing portable data and inherited portable-mode overrides befor
   await fs.mkdir(path.join(root, "code-portable-data"));
   await assert.rejects(assertIsolatedExecutable(mac, {}, "darwin"));
 });
+
+for (const platform of ["win32", "linux", "darwin"]) {
+  test(`rejects portable data through a directory alias on ${platform}`, async (context) => {
+    const fs = await import("node:fs/promises");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const { assertIsolatedExecutable } = await import("./runtime.mjs");
+    const root = await fs.mkdtemp(
+      path.join(os.tmpdir(), "selfreview-ui-portable-alias-"),
+    );
+    context.after(() => fs.rm(root, { recursive: true, force: true }));
+    const bundle =
+      platform === "darwin" ? "Visual Studio Code.app" : "application";
+    const realBundle = path.join(root, "real", bundle);
+    const aliasBundle = path.join(root, "alias", bundle);
+    const executableSuffix =
+      platform === "darwin" ? ["Contents", "MacOS", "Electron"] : ["Code.exe"];
+    const executable = path.join(realBundle, ...executableSuffix);
+    await fs.mkdir(path.dirname(executable), { recursive: true });
+    await fs.writeFile(executable, "neutral test file; never executed");
+    await fs.mkdir(path.dirname(aliasBundle), { recursive: true });
+    await fs.symlink(
+      realBundle,
+      aliasBundle,
+      process.platform === "win32" ? "junction" : "dir",
+    );
+    const portableData =
+      platform === "darwin"
+        ? path.join(root, "real", "code-portable-data")
+        : path.join(realBundle, "data");
+    await fs.mkdir(portableData);
+    await assert.rejects(
+      assertIsolatedExecutable(
+        path.join(aliasBundle, ...executableSuffix),
+        {},
+        platform,
+      ),
+      /Portable VS Code data exists/,
+    );
+    await fs.rmdir(portableData);
+    await assert.doesNotReject(
+      assertIsolatedExecutable(
+        path.join(aliasBundle, ...executableSuffix),
+        {},
+        platform,
+      ),
+    );
+  });
+}

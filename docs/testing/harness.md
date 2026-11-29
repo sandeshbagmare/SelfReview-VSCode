@@ -26,11 +26,18 @@ security-disabling switches.
 
 ## Coverage scope
 
-Coverage explicitly includes all canonical TypeScript and Svelte source, even
-when a test does not import a file. Overall line coverage must reach 85%.
+Coverage explicitly includes canonical `.ts`, `.tsx`, `.mts`, `.cts` and Svelte
+runtime source, even when a test does not import a file. The independent source
+enumerator supplies the actual collection include list. Declaration forms
+`.d.ts`/`.d.mts`/`.d.cts`, emitted type/comment-only modules and the exact retired
+migration inventory are exempt. Authored `.js`/`.jsx`/`.mjs`/`.cjs` under `src`
+are unsupported by the strict TypeScript policy: enumeration and the real
+production-graph check explicitly reject them. Authored runtime outside canonical
+`src` is also rejected in production graphs; dependency inputs are not counted.
+Overall line coverage must reach 85%.
 `tests/coverage-scope.json` records the exact disconnected migration files and
 the 95% diff, staging and export scopes. The default staging budget also covers
-`src/git/GitServiceImpl.ts`, including whole-file stage/unstage. If those methods
+the extension-independent `src/git/GitServiceImpl` module family, including whole-file stage/unstage. If those methods
 move, update the manifest to cover every actual staging implementation.
 
 `scripts/check-coverage.js` independently enumerates executable source and rejects
@@ -40,10 +47,26 @@ Absent future implementations are reported `NotImplemented`; this permits checks
 of current source but never verifies a feature or opens the release gate.
 
 Coverage is mapped to the actual Svelte source through the version-compatible
-official Svelte transform. Chromium component tests supplement the Node suite;
+official Svelte transform. Typed MTS/CTS modules use the pinned esbuild transform
+with source maps in the test pipeline. Actual typed module imports and real
+strict-TypeScript/esbuild-graph regressions protect those suffix boundaries.
+Chromium component tests supplement the Node suite;
 they cannot replace actual extension-host or VS Code UI tests. Reports are kept
 under `coverage/`, including `gate.json` and the raw Istanbul map. A failing test,
 threshold or missing-source check remains a nonzero command result.
+
+## External fixture resource policy
+
+The Node project uses at most two workers and runs before the Chromium component
+project in a separate scheduling group, as required for their different worker
+limits by the pinned test runner. Only the three real-Git fixture tests
+have a 15-second external-I/O lifecycle deadline; their six actual subprocesses
+were independently observed at 3.05-5.105 seconds, and the retained failed suite
+exceeded the previous 5-second default. These observations establish timing
+variance, not a proven CPU cause. Pure-unit defaults, per-command bounds, product
+and UI latency budgets, assertions and coverage thresholds are unchanged. Fresh
+configured-default validation is required after this policy change; an earlier
+passing diagnostic with a CLI override is not credited as that validation.
 
 ## Real extension-host runs
 
@@ -70,10 +93,14 @@ profile and renderer sandbox evidence have been checked. The suite confirms
 actual host trust before activating the extension and exercising public commands
 and webview tab lifecycle. No owner workspace/profile or global trust setting is
 changed. Successful temporary roots are removed; failures retain their fixture
-for diagnosis.
+for diagnosis. Setup/runtime/compile failures receive a failed result; retained
+owned roots are identified. Cleanup failures remain failures and preserve the
+original error alongside secondary cleanup/reporting errors. The neutral
+`native-extensionTestsPath-protocol` mechanism describes execution; the runtime's
+`executableSource` separately identifies supplied or downloaded executables.
 
 Integration artifacts use unique run directories below
-`tests/integration/artifacts/<run-id>/<os>/<actual-version>/extension-host/`;
+`tests/integration/artifacts/<run-id>/<os>/<requested-version>/extension-host/`;
 UI artifacts default to the UI runner's documented artifact path. The optional
 `SELFREVIEW_ARTIFACTS_DIR` selects an artifact base. The integration launcher also
 accepts the same validated CLI version/executable/artifact options as the UI

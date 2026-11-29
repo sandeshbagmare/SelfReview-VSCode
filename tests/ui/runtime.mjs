@@ -88,7 +88,7 @@ export async function assertIsolatedExecutable(
     ),
     "Inherited VSCODE_PORTABLE is not an isolated test profile",
   );
-  let parent = path.dirname(path.resolve(executablePath));
+  let parent = path.dirname(await fs.realpath(executablePath));
   if (platform === "darwin") {
     while (
       !parent.toLowerCase().endsWith(".app") &&

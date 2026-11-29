@@ -6,14 +6,12 @@ const { spawnSync } = require("node:child_process");
 const { _electron } = require("playwright");
 const esbuild = require("esbuild");
 const { createGitFixture } = require("../fixtures/git");
+const { finishIntegrationReport } = require("./reporting");
 
 async function main() {
   const repository = path.resolve(__dirname, "../..");
   const { isolatedGitEnvironment, readOptions } =
     await import("../ui/options.mjs");
-  const { resolveVSCode } = await import("../ui/runtime.mjs");
-  const { trustGeneratedFixture, assertSafeLaunch } =
-    await import("../ui/workbench.mjs");
   const options = readOptions(
     process.argv.slice(2),
     {
@@ -36,85 +34,90 @@ async function main() {
       throw new Error("Source metadata Git command failed: " + args[0]);
     return result.stdout;
   }
-  const source = sourceGit(["rev-parse", "HEAD"]).trim();
-  if (!/^[0-9a-f]{40,64}$/.test(source))
-    throw new Error("Source identity was not returned by Git");
-  const dirty = sourceGit(["status", "--short"]);
-  if (options.requireClean && dirty.trim())
-    throw new Error("Native integration requires a clean source checkout");
-  const root = await fs.mkdtemp(
-    path.join(os.tmpdir(), "selfreview-integration-"),
-  );
-  const { fixture, env: fixtureEnv } = await createGitFixture(root);
-  const profile = path.join(root, "profile");
-  const extensions = path.join(root, "extensions");
-  await fs.mkdir(path.join(profile, "User"), { recursive: true });
-  await fs.mkdir(extensions);
-  await fs.writeFile(
-    path.join(profile, "User/settings.json"),
-    JSON.stringify({
-      "telemetry.telemetryLevel": "off",
-      "update.mode": "none",
-      "extensions.autoCheckUpdates": false,
-      "extensions.autoUpdate": false,
-      "workbench.startupEditor": "none",
-      "window.titleBarStyle": "custom",
-    }),
-  );
-  const runtime = await resolveVSCode(options, repository);
-  const runId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${source.slice(0, 8)}-${crypto.randomUUID().slice(0, 8)}`;
+  const runId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${crypto.randomUUID().slice(0, 8)}`;
   const artifacts = path.join(
     options.artifactsBase,
     runId,
     process.platform,
-    runtime.version,
+    options.version,
     "extension-host",
   );
-  await fs.mkdir(artifacts, { recursive: true });
-  const suite = path.join(repository, ".test-out/integration/suite.cjs");
-  await esbuild.build({
-    entryPoints: [path.join(__dirname, "suite.ts")],
-    bundle: true,
-    platform: "node",
-    target: "node20",
-    format: "cjs",
-    external: ["vscode"],
-    outfile: suite,
-    sourcemap: true,
-  });
-  const hash = async (file) =>
-    crypto
-      .createHash("sha256")
-      .update(await fs.readFile(path.join(repository, file)))
-      .digest("hex");
   const report = {
     status: "failed",
-    mechanism: "official-download-and-native-extensionTestsPath-protocol",
-    source,
-    dirty,
+    mechanism: "native-extensionTestsPath-protocol",
+    requestedVersion: options.version,
+    requestedExecutable: options.executable,
     sourceCleanRequired: options.requireClean,
     runId,
     artifacts,
-    runtime,
     orchestrationNode: process.version,
-    lockfileSha256: await hash("package-lock.json"),
-    bundleSha256: await hash("out/extension.js"),
     actions: [],
   };
-  const output = path.join(artifacts, "host-result.json");
-  const control = path.join(root, "launch-validated.json");
+  let root;
   let app;
   let page;
-  const commonArgs = [
-    "--new-window",
-    "--user-data-dir=" + profile,
-    "--extensions-dir=" + extensions,
-    "--skip-welcome",
-    "--skip-release-notes",
-    "--disable-extensions",
-    "--extensionDevelopmentPath=" + repository,
-  ];
   try {
+    await fs.mkdir(artifacts, { recursive: true });
+    const { resolveVSCode } = await import("../ui/runtime.mjs");
+    const { trustGeneratedFixture, assertSafeLaunch } =
+      await import("../ui/workbench.mjs");
+    const source = sourceGit(["rev-parse", "HEAD"]).trim();
+    if (!/^[0-9a-f]{40,64}$/.test(source))
+      throw new Error("Source identity was not returned by Git");
+    report.source = source;
+    const dirty = sourceGit(["status", "--short"]);
+    report.dirty = dirty;
+    if (options.requireClean && dirty.trim())
+      throw new Error("Native integration requires a clean source checkout");
+    root = await fs.mkdtemp(path.join(os.tmpdir(), "selfreview-integration-"));
+    report.ownedRoot = root;
+    const { fixture, env: fixtureEnv } = await createGitFixture(root);
+    const profile = path.join(root, "profile");
+    const extensions = path.join(root, "extensions");
+    await fs.mkdir(path.join(profile, "User"), { recursive: true });
+    await fs.mkdir(extensions);
+    await fs.writeFile(
+      path.join(profile, "User/settings.json"),
+      JSON.stringify({
+        "telemetry.telemetryLevel": "off",
+        "update.mode": "none",
+        "extensions.autoCheckUpdates": false,
+        "extensions.autoUpdate": false,
+        "workbench.startupEditor": "none",
+        "window.titleBarStyle": "custom",
+      }),
+    );
+    const runtime = await resolveVSCode(options, repository);
+    report.runtime = runtime;
+    const suite = path.join(repository, ".test-out/integration/suite.cjs");
+    await esbuild.build({
+      entryPoints: [path.join(__dirname, "suite.ts")],
+      bundle: true,
+      platform: "node",
+      target: "node20",
+      format: "cjs",
+      external: ["vscode"],
+      outfile: suite,
+      sourcemap: true,
+    });
+    const hash = async (file) =>
+      crypto
+        .createHash("sha256")
+        .update(await fs.readFile(path.join(repository, file)))
+        .digest("hex");
+    report.lockfileSha256 = await hash("package-lock.json");
+    report.bundleSha256 = await hash("out/extension.js");
+    const output = path.join(artifacts, "host-result.json");
+    const control = path.join(root, "launch-validated.json");
+    const commonArgs = [
+      "--new-window",
+      "--user-data-dir=" + profile,
+      "--extensions-dir=" + extensions,
+      "--skip-welcome",
+      "--skip-release-notes",
+      "--disable-extensions",
+      "--extensionDevelopmentPath=" + repository,
+    ];
     app = await _electron.launch({
       executablePath: runtime.executablePath,
       chromiumSandbox: true,
@@ -206,28 +209,41 @@ async function main() {
       throw new Error("Source checkout became dirty during native integration");
     report.status = "passed";
   } catch (error) {
-    report.error = error.message;
+    report.error = error instanceof Error ? error.message : String(error);
     if (page && !page.isClosed())
       await page
         .screenshot({ path: path.join(artifacts, "failure.png") })
         .catch(() => {});
-    process.exitCode = 1;
   } finally {
-    if (app) await app.close().catch(() => {});
-    if (report.status === "passed") {
-      await fs.rm(root, {
-        recursive: true,
-        force: true,
-        maxRetries: 3,
-        retryDelay: 200,
-      });
-      report.fixtureCleanup = "removed-test-owned-temp-root";
-    } else report.fixtureCleanup = "retained-for-failure-diagnosis";
-    await fs.writeFile(
-      path.join(artifacts, "result.json"),
-      JSON.stringify(report, null, 2),
-    );
+    await finishIntegrationReport(report, {
+      root,
+      close: async () => {
+        if (app && app.process().exitCode === null) {
+          try {
+            await app.close();
+          } catch (error) {
+            if (app.process().exitCode === null) throw error;
+          }
+        }
+      },
+      remove: async (ownedRoot) => {
+        await fs.rm(ownedRoot, {
+          recursive: true,
+          force: true,
+          maxRetries: 3,
+          retryDelay: 200,
+        });
+      },
+      persist: async (result) => {
+        await fs.mkdir(artifacts, { recursive: true });
+        await fs.writeFile(
+          path.join(artifacts, "result.json"),
+          JSON.stringify(result, null, 2),
+        );
+      },
+    });
     console.log(JSON.stringify(report, null, 2));
+    if (report.status !== "passed") process.exitCode = 1;
   }
 }
 

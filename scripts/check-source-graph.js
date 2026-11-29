@@ -1,7 +1,7 @@
 const fs = require("node:fs/promises");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
-const { assertNoLegacyRuntime } = require("./check-coverage");
+const { assertProductionInputs } = require("./check-coverage");
 async function main() {
   const build = spawnSync(
     process.execPath,
@@ -25,12 +25,14 @@ async function main() {
   );
   for (const [name, graph] of graphs) {
     const inputs = Object.keys(graph.inputs);
-    assertNoLegacyRuntime(inputs);
+    const verified = await assertProductionInputs(process.cwd(), inputs);
     console.log(
       JSON.stringify({
         graph: name,
         inputs: inputs.filter((input) => input.startsWith("src/")),
         legacyRuntimeInputs: 0,
+        canonicalRuntimeInputs: verified.runtimeInputs,
+        unsupportedAuthoredRuntimeInputs: 0,
       }),
     );
   }

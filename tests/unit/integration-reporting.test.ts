@@ -1,0 +1,242 @@
+import { expect, it } from "vitest";
+import {
+  mkdtemp,
+  mkdir,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+
+type Report = { status: string; error?: string; [key: string]: unknown };
+const { finishIntegrationReport } = createRequire(import.meta.url)(
+  "../integration/reporting.js",
+) as {
+  finishIntegrationReport(
+    report: Report,
+    operations: {
+      root?: string;
+      close(): Promise<void>;
+      remove(root: string): Promise<void>;
+      persist(report: Report): Promise<void>;
+    },
+  ): Promise<Report>;
+};
+
+async function reportingFixture() {
+  const temporary = await mkdtemp(join(tmpdir(), "selfreview-finalizer-test-"));
+  const root = join(temporary, "owned-root");
+  await mkdir(root);
+  const output = join(temporary, "result.json");
+  return {
+    temporary,
+    root,
+    output,
+    persist: async (report: Report) => {
+      await writeFile(output, JSON.stringify(report));
+    },
+  };
+}
+
+async function resultFiles(directory: string): Promise<string[]> {
+  const entries = await readdir(directory, { withFileTypes: true }).catch(
+    () => [],
+  );
+  const files: string[] = [];
+  for (const entry of entries) {
+    const name = join(directory, entry.name);
+    if (entry.isDirectory()) files.push(...(await resultFiles(name)));
+    else if (entry.name === "result.json") files.push(name);
+  }
+  return files;
+}
+
+it("persists a portable-runtime setup rejection and identifies its retained owned fixture", async () => {
+  const temporary = await mkdtemp(join(tmpdir(), "selfreview-reporting-test-"));
+  try {
+    const application = join(temporary, "application");
+    const executable =
+      process.platform === "darwin"
+        ? join(
+            application,
+            "Visual Studio Code.app",
+            "Contents",
+            "MacOS",
+            "Electron",
+          )
+        : join(application, "Code.exe");
+    await mkdir(dirname(executable), { recursive: true });
+    await writeFile(executable, "neutral file that must never be executed");
+    await mkdir(
+      join(
+        application,
+        process.platform === "darwin" ? "code-portable-data" : "data",
+      ),
+    );
+    const work = join(temporary, "work");
+    await mkdir(work);
+    const artifacts = join(temporary, "artifacts");
+    const result = spawnSync(
+      process.execPath,
+      [fileURLToPath(new URL("../integration/run.js", import.meta.url))],
+      {
+        env: {
+          ...process.env,
+          TEMP: work,
+          TMP: work,
+          TMPDIR: work,
+          CI: "0",
+          VSCODE_VERSION: "1.90.0",
+          VSCODE_EXECUTABLE_PATH: executable,
+          SELFREVIEW_ARTIFACTS_DIR: artifacts,
+        },
+        encoding: "utf8",
+        timeout: 15000,
+        windowsHide: true,
+      },
+    );
+    expect(result.status).toBe(1);
+    const files = await resultFiles(artifacts);
+    expect(files).toHaveLength(1);
+    const report = JSON.parse(await readFile(files[0], "utf8"));
+    expect(report.status).toBe("failed");
+    expect(report.mechanism).toBe("native-extensionTestsPath-protocol");
+    expect(report.error).toContain("Portable VS Code data");
+    expect(report.fixtureCleanup).toBe("retained-for-failure-diagnosis");
+    expect(report.retainedOwnedRoot).toBe(report.ownedRoot);
+    expect(dirname(report.retainedOwnedRoot)).toBe(work);
+    expect(
+      (
+        await stat(join(report.retainedOwnedRoot, "fixture", "sample.ts"))
+      ).isFile(),
+    ).toBe(true);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+}, 20000);
+
+it("persists cleanup removal failure as failed and identifies the retained root", async () => {
+  const { temporary, root, output, persist } = await reportingFixture();
+  try {
+    const result = await finishIntegrationReport(
+      { status: "passed" },
+      {
+        root,
+        close: async () => {},
+        remove: async () => {
+          throw new Error("owned-root removal failed");
+        },
+        persist,
+      },
+    );
+    expect(result.status).toBe("failed");
+    expect(result.error).toBe("owned-root removal failed");
+    expect(result.retainedOwnedRoot).toBe(root);
+    expect((await stat(root)).isDirectory()).toBe(true);
+    expect(JSON.parse(await readFile(output, "utf8"))).toEqual(result);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+it("preserves the primary failure when closing the owned process also fails", async () => {
+  const { temporary, root, output, persist } = await reportingFixture();
+  try {
+    const result = await finishIntegrationReport(
+      { status: "failed", error: "native assertion failed" },
+      {
+        root,
+        close: async () => {
+          throw new Error("process close failed");
+        },
+        remove: async (value: string) => {
+          await rm(value, { recursive: true });
+        },
+        persist,
+      },
+    );
+    expect(result.error).toBe("native assertion failed");
+    expect(result.cleanupErrors).toEqual([
+      { phase: "close", error: "process close failed" },
+    ]);
+    expect(result.retainedOwnedRoot).toBe(root);
+    expect((await stat(root)).isDirectory()).toBe(true);
+    expect(JSON.parse(await readFile(output, "utf8"))).toEqual(result);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+it("preserves the primary failure and exposes a final report write failure", async () => {
+  const { temporary, root } = await reportingFixture();
+  try {
+    const result = await finishIntegrationReport(
+      { status: "failed", error: "fixture setup failed" },
+      {
+        root,
+        close: async () => {},
+        remove: async (value: string) => {
+          await rm(value, { recursive: true });
+        },
+        persist: async () => {
+          throw new Error("report disk full");
+        },
+      },
+    );
+    expect(result.status).toBe("failed");
+    expect(result.error).toBe("fixture setup failed");
+    expect(result.reportingError).toBe("report disk full");
+    expect(result.retainedOwnedRoot).toBe(root);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});
+
+it("records that setup failed before any temporary root was created", async () => {
+  let saved: Report | undefined;
+  const result = await finishIntegrationReport(
+    { status: "failed", error: "metadata unavailable" },
+    {
+      close: async () => {},
+      remove: async () => {
+        throw new Error("must not remove an unallocated root");
+      },
+      persist: async (report: Report) => {
+        saved = structuredClone(report);
+      },
+    },
+  );
+  expect(result.fixtureCleanup).toBe("not-created");
+  expect(result.retainedOwnedRoot).toBeUndefined();
+  expect(saved).toEqual(result);
+});
+
+it("removes a successfully completed owned root before persisting passed status", async () => {
+  const { temporary, root, output, persist } = await reportingFixture();
+  try {
+    const result = await finishIntegrationReport(
+      { status: "passed" },
+      {
+        root,
+        close: async () => {},
+        remove: async (value: string) => {
+          await rm(value, { recursive: true });
+        },
+        persist,
+      },
+    );
+    expect(result.status).toBe("passed");
+    expect(result.fixtureCleanup).toBe("removed-test-owned-temp-root");
+    expect(result.retainedOwnedRoot).toBeUndefined();
+    await expect(stat(root)).rejects.toMatchObject({ code: "ENOENT" });
+    expect(JSON.parse(await readFile(output, "utf8"))).toEqual(result);
+  } finally {
+    await rm(temporary, { recursive: true, force: true });
+  }
+});

@@ -18,3 +18,5 @@ vitest.config.mts
 .gitattributes
 docs/reports/**
 docs/plans/**
+
+.prettierignore

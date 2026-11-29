@@ -27,7 +27,7 @@ export async function run(): Promise<void> {
   );
   const checks: string[] = [];
   const result: Record<string, unknown> = {
-    mechanism: "official-download-and-native-extensionTestsPath-protocol",
+    mechanism: "native-extensionTestsPath-protocol",
     vscode: vscode.version,
     extensionHostNode: process.version,
     checks,
