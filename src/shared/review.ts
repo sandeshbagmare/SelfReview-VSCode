@@ -20,6 +20,8 @@ export type ReviewAnchor =
       readonly endLine: number;
       readonly snapshotId?: string;
       readonly blobOid?: string;
+      /** Migration-only opaque provenance; never a Git object or snapshot authority. */
+      readonly legacyCommitHash?: string;
       readonly contextHash: string;
       readonly mapping: "current" | "outdated" | "unmapped";
     };
@@ -98,16 +100,67 @@ export interface ReviewOperationEnvelope {
   readonly operation: ReviewOperation;
 }
 
-export interface ActivityEntry {
+export type ThreadRef = { readonly kind: "thread"; readonly id: string };
+export type CommentRef = {
+  readonly kind: "comment";
+  readonly id: string;
+  readonly threadId: string;
+};
+export type EntityRef = ThreadRef | CommentRef;
+export type ActivityActor =
+  | ReviewAuthor
+  | {
+      readonly kind: "system";
+      readonly id: "selfreview:migration";
+    };
+
+interface ActivityBase {
   readonly id: string;
   readonly operationId: string;
   readonly operationHash: string;
   readonly appliedAtRevision: number;
-  readonly kind: string;
-  readonly actor: ReviewAuthor;
   readonly createdAt: string;
-  readonly entityIds?: readonly string[];
 }
+
+export type ActivityEntry = ActivityBase &
+  (
+    | ({ readonly actor: ReviewAuthor } & (
+        | {
+            readonly kind: "thread.added";
+            readonly entityRefs: readonly [ThreadRef, CommentRef];
+          }
+        | {
+            readonly kind:
+              "thread.updated" | "thread.resolved" | "thread.reopened";
+            readonly entityRefs: readonly [ThreadRef];
+          }
+        | {
+            readonly kind:
+              "comment.replied" | "comment.edited" | "comment.deleted";
+            readonly entityRefs: readonly [CommentRef];
+          }
+        | {
+            readonly kind: "thread.deleted";
+            readonly entityRefs: readonly [
+              ThreadRef,
+              CommentRef,
+              ...CommentRef[],
+            ];
+          }
+        | {
+            readonly kind: "review.undone";
+            readonly targetOperationId: string;
+            readonly effect: "remove" | "restore" | "update";
+            readonly entityRefs: readonly EntityRef[];
+          }
+      ))
+    | {
+        readonly kind: "legacy.statusPreserved";
+        readonly actor: Extract<ActivityActor, { kind: "system" }>;
+        readonly legacyStatus: "wontfix";
+        readonly entityRefs: readonly [ThreadRef];
+      }
+  );
 
 export interface ReviewSession {
   readonly schemaVersion: 2;
@@ -121,6 +174,25 @@ export interface ReviewSession {
   readonly activity: readonly ActivityEntry[];
   readonly createdAt: string;
   readonly updatedAt: string;
+}
+
+export type BridgeOperation = Extract<
+  CommentOperation,
+  { type: "comment.reply" | "thread.setStatus" }
+>;
+
+export interface BridgeSubmission {
+  readonly operationId: string;
+  readonly sessionId: string;
+  readonly baseRevision: number;
+  readonly clientId: string;
+  readonly displayName?: string;
+  readonly operation: BridgeOperation;
+}
+
+/** On-disk extension; consumers must explicitly project strict session fields. */
+export interface ReviewDocument extends ReviewSession {
+  readonly submissions: readonly BridgeSubmission[];
 }
 
 export interface ReviewSubmission {

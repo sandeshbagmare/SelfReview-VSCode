@@ -14,7 +14,9 @@
   | "offline"
   | "cancelled"
   | "ioFailure"
-  | "idempotencyConflict";
+  | "idempotencyConflict"
+  | "undoConflict"
+  | "undoUnavailable";
 
 export interface ReviewError {
   code: ReviewErrorCode;

@@ -1,5 +1,5 @@
 import type { Result } from "./result";
-import type { DiffDocument, DiffRow, NormalizedFilePatch } from "./diff";
+import type { DiffDocument, DiffSide, NormalizedFilePatch } from "./diff";
 
 export type RepositoryId = string & { readonly __brand: "RepositoryId" };
 export type SnapshotId = string & { readonly __brand: "SnapshotId" };
@@ -45,15 +45,27 @@ export interface ResolvedReviewScope {
   readonly mergeBaseOid?: Oid;
 }
 
-export interface DiffOptions {
+/** Host-only cancellation for potentially expensive Git/disk reads. */
+export interface GitReadOptions {
+  readonly signal?: AbortSignal;
+}
+
+export interface DiffOptions extends GitReadOptions {
   readonly includeUntracked?: boolean;
   readonly ignoreWhitespace?: boolean;
-  readonly signal?: AbortSignal;
 }
 
 export interface LineRange {
   readonly startLine: number;
   readonly endLine: number;
+}
+
+/** Physical source line split at LF only; text retains CR, BOM and decoded characters. */
+export interface SourceLine {
+  readonly lineNumber: number;
+  readonly text: string;
+  /** True only for the actual final unterminated line, not an intermediate window end. */
+  readonly noFinalNewline: boolean;
 }
 
 export interface FileContent {
@@ -102,11 +114,13 @@ export interface MutationReceipt {
 export interface GitService {
   discoverRepositories(
     workspaceUris: readonly string[],
+    options?: GitReadOptions,
   ): Promise<Result<readonly RepositoryInfo[]>>;
   getRepository(repositoryId: RepositoryId): Promise<Result<RepositoryInfo>>;
   resolveScope(
     repositoryId: RepositoryId,
     scope: ReviewScope,
+    options?: GitReadOptions,
   ): Promise<Result<ResolvedReviewScope>>;
   getDiff(
     repositoryId: RepositoryId,
@@ -117,17 +131,25 @@ export interface GitService {
     snapshotId: SnapshotId,
     fileId: FileId,
     side: "old" | "new",
+    options?: GitReadOptions,
   ): Promise<Result<FileContent>>;
   /** Returns the captured hunk text and trusted file metadata for an opaque snapshot file. */
   getFilePatch(
     snapshotId: SnapshotId,
     fileId: FileId,
+    options?: GitReadOptions,
   ): Promise<Result<NormalizedFilePatch>>;
+  /** Positive inclusive source range, end clamped at EOF; beyond EOF/empty returns [].
+   * An absent side returns notFound/git.sideMissing. Terminal LF adds no phantom line.
+   * Reads immutable captured source; alignment into DiffRows belongs to the diff projection.
+   */
   getContext(
     snapshotId: SnapshotId,
     fileId: FileId,
+    side: DiffSide,
     range: LineRange,
-  ): Promise<Result<readonly DiffRow[]>>;
+    options?: GitReadOptions,
+  ): Promise<Result<readonly SourceLine[]>>;
   stageFiles(
     snapshotId: SnapshotId,
     fileIds: readonly FileId[],
