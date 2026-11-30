@@ -3,6 +3,7 @@ import * as assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { runGitScopeChecks } from "./git-scopes";
+import { runCommentStoreLifecycle } from "./comment-store";
 
 async function waitFor<T>(
   read: () => T | undefined,
@@ -92,6 +93,7 @@ export async function run(): Promise<void> {
       (await vscode.commands.getCommands(true)).includes("selfreview.open"),
     );
     checks.push("Actual extension activates and contributes selfreview.open");
+    await runCommentStoreLifecycle(checks);
     const reviewTabs = () =>
       vscode.window.tabGroups.all
         .flatMap((group) => group.tabs)
