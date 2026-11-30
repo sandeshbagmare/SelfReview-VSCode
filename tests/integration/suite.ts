@@ -2,6 +2,7 @@ import * as vscode from "vscode";
 import * as assert from "node:assert/strict";
 import { readFile, writeFile } from "node:fs/promises";
 import { resolve } from "node:path";
+import { runGitScopeChecks } from "./git-scopes";
 
 async function waitFor<T>(
   read: () => T | undefined,
@@ -114,6 +115,7 @@ export async function run(): Promise<void> {
     assert.notEqual(reopened, first);
     assert.equal(await vscode.window.tabGroups.close(reopened), true);
     checks.push("Disposal and reopening work through the real host");
+    await runGitScopeChecks(checks, () => vscode.workspace.isTrusted);
     result.status = "passed";
   } catch (error) {
     result.error =
