@@ -59,6 +59,16 @@ export const strings = {
   "diff.selectNewLine": "Select new line",
   "diff.refresh": "Refresh review",
   "diff.hunk": "Change region",
+  "review.chooseRepository": "Choose a repository to review",
+  "review.noRepository": "Open a Git repository to review its changes.",
+  "review.cancelled": "Review loading was cancelled.",
+  "review.contextChanged": "The review context changed. Reopen the review.",
+  "review.storeLoadFailed":
+    "The saved review could not be loaded. Its files have been preserved.",
+  "review.storeCommitUncertain":
+    "The saved review may have changed. Reload it after workspace access is restored.",
+  "review.invalidResponse":
+    "The host returned an invalid review response. Reload the review.",
 } as const;
 
 export type MessageKey = keyof typeof strings;
