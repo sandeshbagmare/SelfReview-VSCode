@@ -120,6 +120,7 @@ export async function discoverRepository(
   try {
     const url = new URL(uri);
     if (url.protocol !== "file:") throw new Error();
+    if (decodeURIComponent(url.pathname).includes("\0")) throw new Error();
     workspace = fileURLToPath(url);
   } catch {
     throw new GitReadFailure(
