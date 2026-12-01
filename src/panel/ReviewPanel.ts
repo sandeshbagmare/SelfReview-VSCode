@@ -2,7 +2,7 @@ import * as vscode from "vscode";
 import { randomBytes } from "node:crypto";
 import { dispatchRequest } from "../commands/dispatch";
 import { strings } from "../shared/i18n";
-import { ok } from "../shared/result";
+import type { ReviewController } from "./reviewController";
 import { renderWebviewHtml } from "./html";
 
 /** Owns the webview lifecycle; all incoming operations cross the dispatcher. */
@@ -13,6 +13,7 @@ export class ReviewPanel {
 
   public static async createOrShow(
     context: vscode.ExtensionContext,
+    controller: ReviewController,
   ): Promise<void> {
     if (!vscode.workspace.isTrusted) {
       await vscode.window.showWarningMessage(
@@ -36,7 +37,7 @@ export class ReviewPanel {
         ],
       },
     );
-    const review = new ReviewPanel(panel, context.extensionUri);
+    const review = new ReviewPanel(panel, context.extensionUri, controller);
     ReviewPanel.currentPanel = review;
     context.subscriptions.push(review);
   }
@@ -44,24 +45,27 @@ export class ReviewPanel {
   private constructor(
     private readonly panel: vscode.WebviewPanel,
     extensionUri: vscode.Uri,
+    private readonly controller: ReviewController,
   ) {
     const webview = panel.webview;
     this.disposables.push(panel.onDidDispose(() => this.dispose()));
     this.disposables.push(
       webview.onDidReceiveMessage(async (input: unknown) => {
         const response = await dispatchRequest(input, {
-          trusted: vscode.workspace.isTrusted,
-          readOnly: false,
-          bootstrap: async () =>
-            ok({
-              protocolVersion: 1,
-              capabilities: [],
-              locale: vscode.env.language,
-              strings,
-              repositories: [],
-              activeSession: null,
-              diffState: "unavailable",
-            }),
+          get trusted() {
+            return vscode.workspace.isTrusted;
+          },
+          get readOnly() {
+            return vscode.workspace.fs.isWritableFileSystem("file") !== true;
+          },
+          bootstrap: () => controller.bootstrap(),
+          getReview: (sessionId) => controller.getReview(sessionId),
+          getDiff: (repositoryId, scope) =>
+            controller.getDiff(repositoryId, scope),
+          getPatch: (snapshotId, fileId) =>
+            controller.getPatch(snapshotId, fileId),
+          onUnexpectedFailure: () =>
+            console.error(strings["protocol.unexpectedFailure"]),
         });
         if (response && !this.disposed) await webview.postMessage(response);
       }),
@@ -81,6 +85,7 @@ export class ReviewPanel {
   public dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
+    this.controller.invalidate();
     if (ReviewPanel.currentPanel === this) ReviewPanel.currentPanel = undefined;
     for (const disposable of this.disposables.splice(0)) disposable.dispose();
     this.panel.dispose();
