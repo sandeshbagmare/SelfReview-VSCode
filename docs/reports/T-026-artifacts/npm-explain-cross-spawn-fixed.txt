@@ -1,0 +1,42 @@
+cross-spawn@7.1.2 dev
+node_modules/cross-spawn
+  cross-spawn@"^7.0.6" from eslint@10.16.0
+  node_modules/eslint
+    dev eslint@"10.16.0" from the root project
+    peer eslint@"^6.0.0 || ^7.0.0 || >=8.0.0" from @eslint-community/eslint-utils@4.10.1
+    node_modules/@eslint-community/eslint-utils
+      @eslint-community/eslint-utils@"^4.8.0" from eslint@10.16.0
+      @eslint-community/eslint-utils@"^4.9.1" from @typescript-eslint/utils@8.74.0
+      node_modules/@typescript-eslint/utils
+        @typescript-eslint/utils@"8.74.0" from @typescript-eslint/eslint-plugin@8.74.0
+        node_modules/@typescript-eslint/eslint-plugin
+          dev @typescript-eslint/eslint-plugin@"8.74.0" from the root project
+        @typescript-eslint/utils@"8.74.0" from @typescript-eslint/type-utils@8.74.0
+        node_modules/@typescript-eslint/type-utils
+          @typescript-eslint/type-utils@"8.74.0" from @typescript-eslint/eslint-plugin@8.74.0
+          node_modules/@typescript-eslint/eslint-plugin
+            dev @typescript-eslint/eslint-plugin@"8.74.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/parser@8.74.0
+    node_modules/@typescript-eslint/parser
+      dev @typescript-eslint/parser@"8.74.0" from the root project
+      peer @typescript-eslint/parser@"^8.74.0" from @typescript-eslint/eslint-plugin@8.74.0
+      node_modules/@typescript-eslint/eslint-plugin
+        dev @typescript-eslint/eslint-plugin@"8.74.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/eslint-plugin@8.74.0
+    node_modules/@typescript-eslint/eslint-plugin
+      dev @typescript-eslint/eslint-plugin@"8.74.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/type-utils@8.74.0
+    node_modules/@typescript-eslint/type-utils
+      @typescript-eslint/type-utils@"8.74.0" from @typescript-eslint/eslint-plugin@8.74.0
+      node_modules/@typescript-eslint/eslint-plugin
+        dev @typescript-eslint/eslint-plugin@"8.74.0" from the root project
+    peer eslint@"^8.57.0 || ^9.0.0 || ^10.0.0" from @typescript-eslint/utils@8.74.0
+    node_modules/@typescript-eslint/utils
+      @typescript-eslint/utils@"8.74.0" from @typescript-eslint/eslint-plugin@8.74.0
+      node_modules/@typescript-eslint/eslint-plugin
+        dev @typescript-eslint/eslint-plugin@"8.74.0" from the root project
+      @typescript-eslint/utils@"8.74.0" from @typescript-eslint/type-utils@8.74.0
+      node_modules/@typescript-eslint/type-utils
+        @typescript-eslint/type-utils@"8.74.0" from @typescript-eslint/eslint-plugin@8.74.0
+        node_modules/@typescript-eslint/eslint-plugin
+          dev @typescript-eslint/eslint-plugin@"8.74.0" from the root project
