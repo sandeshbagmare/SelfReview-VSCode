@@ -5,6 +5,7 @@ Branch: `feature/T-026-package`
 Base: `76da87d24d0bf140430555a9766b33ccda9e075b`
 Status: **In progress** — scope criteria updated; no product acceptance or release Go.
 Criteria commit: `60f8acf921afd4651d28a6d803ecd5f718e2b2fe` on `feature/T-026-package`.
+T-005 status reconciliation commit: `b2ba038356a06bfa0f873c354b119b80336072c4`.
 
 ## Owner decision applied
 
@@ -41,4 +42,4 @@ The detailed controlling record is [T-026-owner-scope-decision-20261202.md](T-02
 
 - Complete and test the inline-comment UI path; fix retained suite failures without weakening assertions/timeouts; verify full coverage, security, accessibility, performance, six-cell CI, real VS Code UI and the exact clean-profile VSIX.
 - Compare against the 0.1.3 listing and document any previously advertised capability absent from the release candidate; do not claim deferred features.
-- Record the final source commit here after the status-reconciliation commit. This branch is not merged, and release/publishing is not authorized until `STATUS.md` records Go.
+- This report's final status-record commit is separate from the scope criteria (`60f8acf`) and T-005 board reconciliation (`b2ba038`) commits. The branch is not merged, and release/publishing is not authorized until `STATUS.md` records Go.
