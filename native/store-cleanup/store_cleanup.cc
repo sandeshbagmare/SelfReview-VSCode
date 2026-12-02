@@ -202,15 +202,15 @@ class DirectoryHandle : public Napi::ObjectWrap<DirectoryHandle> {
       const int error = errno;
       throw errorWithCode(env, errnoCode(error), "store directory open failed");
     }
-    struct stat info{};
-    if (fstat(fd_, &info) != 0) {
+    struct stat directoryInfo{};
+    if (fstat(fd_, &directoryInfo) != 0) {
       const int error = errno;
       ::close(fd_);
       fd_ = -1;
       throw errorWithCode(env, errnoCode(error), "store directory stat failed");
     }
-    if (!statIdentity(info, &actual_) || actual_.dev != expected_.dev ||
-        actual_.ino != expected_.ino) {
+    if (!statIdentity(directoryInfo, &actual_) ||
+        actual_.dev != expected_.dev || actual_.ino != expected_.ino) {
       ::close(fd_);
       fd_ = -1;
       throw errorWithCode(env, "ESTALE", "store directory identity changed");
