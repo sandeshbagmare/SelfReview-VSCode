@@ -64,6 +64,7 @@ export class ReviewPanel {
             controller.getDiff(repositoryId, scope),
           getPatch: (snapshotId, fileId) =>
             controller.getPatch(snapshotId, fileId),
+          applyReview: (envelope) => controller.applyReview(envelope),
           onUnexpectedFailure: () =>
             console.error(strings["protocol.unexpectedFailure"]),
         });

@@ -1,5 +1,6 @@
 ﻿<script lang="ts">
-  import type { DiffFileModel, DiffSide } from "../../shared/diff";
+  import type { DiffFileModel, DiffRow, DiffSide } from "../../shared/diff";
+  import type { ReviewThread } from "../../shared/review";
   import type { HunkId } from "../../shared/git";
   import { alignSplitRows } from "../../diff/splitRows";
   import {
@@ -13,11 +14,13 @@
   let {
     model,
     mode,
+    threads = [],
     selection,
     onSelect,
   }: {
     model: DiffFileModel;
     mode: DiffMode;
+    threads?: readonly ReviewThread[];
     selection?: SourceSelection;
     onSelect: (selection: SourceSelection) => void;
   } = $props();
@@ -44,6 +47,28 @@
       selection.rowId === rowId &&
       selection.side === side
     );
+  }
+  function anchoredThreads(row: DiffRow | null, side: DiffSide) {
+    const line = side === "old" ? row?.oldLine : row?.newLine;
+    const path = side === "old" ? model.oldPath : model.newPath;
+    if (!row || line == null || !path) return [];
+    return threads.filter((thread) => {
+      const anchor = thread.anchor;
+      return (
+        anchor.kind === "range" &&
+        anchor.mapping === "current" &&
+        anchor.snapshotId === model.snapshotId &&
+        anchor.path === path &&
+        anchor.side === side &&
+        line >= anchor.startLine &&
+        line <= anchor.endLine
+      );
+    });
+  }
+  function unifiedThreads(row: DiffRow) {
+    if (row.kind !== "context")
+      return anchoredThreads(row, row.kind === "delete" ? "old" : "new");
+    return [...anchoredThreads(row, "old"), ...anchoredThreads(row, "new")];
   }
   const syncScroll = createScrollSync();
   let panes: Partial<Record<DiffSide, HTMLElement>> = {};
@@ -74,6 +99,7 @@
             <DiffLine
               {row}
               {side}
+              threads={anchoredThreads(row, side)}
               selected={row !== null && active(hunk.id, row.id, side)}
               onSelect={(chosen) => {
                 if (row) select(hunk.id, row.id, chosen);
@@ -100,6 +126,7 @@
           <DiffLine
             {row}
             side={row.kind === "delete" ? "old" : "new"}
+            threads={unifiedThreads(row)}
             unified
             selectedOld={active(hunk.id, row.id, "old")}
             selectedNew={active(hunk.id, row.id, "new")}

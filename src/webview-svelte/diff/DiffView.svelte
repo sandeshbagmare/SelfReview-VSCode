@@ -15,6 +15,7 @@
     document: documentState,
     files,
     mode,
+    threads = [],
     selection,
     onRequestDocument,
     onRequestFile,
@@ -354,6 +355,7 @@
               {file}
               state={files.get(file.fileId) ?? { status: "notLoaded" }}
               mode={effectiveMode}
+              {threads}
               selection={validSelection}
               expanded={local.identity !== identity ||
                 !local.collapsed.has(file.fileId)}

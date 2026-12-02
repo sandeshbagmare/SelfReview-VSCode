@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { DiffFileSummary, DiffFileModel } from "../../shared/diff";
+  import type { ReviewThread } from "../../shared/review";
   import { strings } from "../../shared/i18n";
   import { isCurrentPatch, type SourceSelection } from "../../diff/viewModel";
   import type { LoadState, DiffMode, FileRequest } from "./types";
@@ -9,6 +10,7 @@
     file,
     state: loadState,
     mode,
+    threads = [],
     selection,
     expanded,
     onToggle,
@@ -18,6 +20,7 @@
     file: DiffFileSummary;
     state: LoadState<DiffFileModel>;
     mode: DiffMode;
+    threads?: readonly ReviewThread[];
     selection?: SourceSelection;
     expanded: boolean;
     onToggle: (expanded: boolean) => void;
@@ -97,7 +100,7 @@
       {:else if model.hunks.length === 0}<p class="notice">
           {strings["diff.metadataOnly"]}
         </p>
-      {:else}<DiffBody {model} {mode} {selection} {onSelect} />{/if}
+      {:else}<DiffBody {model} {mode} {threads} {selection} {onSelect} />{/if}
     {:else}
       <div class="notice">
         <p>{strings["diff.fileNotLoaded"]}</p>

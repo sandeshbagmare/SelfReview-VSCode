@@ -6,14 +6,24 @@ import { GitServiceImpl } from "./git/GitServiceImpl";
 import { ReviewPanel } from "./panel/ReviewPanel";
 import { ReviewController } from "./panel/reviewController";
 import { strings } from "./shared/i18n";
+import { ReviewStoreImpl } from "./store/ReviewStoreImpl";
+import { isUuid } from "./store/operations/canonical";
 
 /** Registers one extension-owned controller and the existing review command. */
-export function activate(context: vscode.ExtensionContext): void {
+export async function activate(
+  context: vscode.ExtensionContext,
+): Promise<void> {
+  const authorKey = "selfreview.localAuthorId";
+  let authorId = context.globalState.get<string>(authorKey);
+  if (!isUuid(authorId)) {
+    authorId = randomUUID();
+    await context.globalState.update(authorKey, authorId);
+  }
+  const localAuthorId = authorId;
   const controller = new ReviewController({
     git: new GitServiceImpl({
       isWorkspaceTrusted: () => vscode.workspace.isTrusted,
     }),
-    // Store creation stays disabled until the filesystem guard is independently accepted.
     workspaceUris: () =>
       vscode.workspace.workspaceFolders
         ?.filter((folder) => folder.uri.scheme === "file")
@@ -29,11 +39,17 @@ export function activate(context: vscode.ExtensionContext): void {
       );
       return selected?.repositoryId;
     },
+    createStore: (options) => new ReviewStoreImpl(options),
     isTrusted: () => vscode.workspace.isTrusted,
     isReadOnly: () => vscode.workspace.fs.isWritableFileSystem("file") !== true,
     locale: vscode.env.language,
     clock: () => new Date().toISOString(),
     createId: randomUUID,
+    getLocalAuthor: () => ({
+      id: localAuthorId,
+      displayName: strings["review.you"],
+      kind: "user",
+    }),
     onUnexpectedFailure: () =>
       console.error(strings["protocol.unexpectedFailure"]),
   });

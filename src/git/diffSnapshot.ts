@@ -89,6 +89,18 @@ function validPath(path: string): string {
     throw new GitReadFailure(failure("notAllowed", "git.unsupportedPath"));
   return path;
 }
+function isLocalReviewData(path: string): boolean {
+  return (
+    path === ".selfreview/review.json" ||
+    path === ".selfreview/comments.json" ||
+    path === ".selfreview/review.lock" ||
+    path.startsWith(".selfreview/recovery/") ||
+    path.startsWith(".selfreview/sessions/") ||
+    /^\.selfreview\/review\.json\.[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.tmp$/i.test(
+      path,
+    )
+  );
+}
 function indexEntries(bytes: Uint8Array): Entry[] {
   return nul(bytes).map((record) => {
     const match =
@@ -582,7 +594,9 @@ export async function captureSnapshot(
   const originalEntries = entryResult?.stdout ?? Buffer.alloc(0);
   const entries = indexEntries(originalEntries);
   const untracked = untrackedResult
-    ? nul(untrackedResult.stdout).map(validPath)
+    ? nul(untrackedResult.stdout)
+        .map(validPath)
+        .filter((path) => !isLocalReviewData(path))
     : [];
   const tracked = new Set(entries.map((entry) => entry.path));
   const gitlinks = new Set(
@@ -844,7 +858,12 @@ export async function captureSnapshot(
       );
     if (beforeRaw) {
       const afterPaths = [
-        ...new Set([...tracked, ...nul(finalUntracked!.stdout).map(validPath)]),
+        ...new Set([
+          ...tracked,
+          ...nul(finalUntracked!.stdout)
+            .map(validPath)
+            .filter((path) => !isLocalReviewData(path)),
+        ]),
       ].sort();
       if (
         JSON.stringify(paths) !== JSON.stringify(afterPaths) ||

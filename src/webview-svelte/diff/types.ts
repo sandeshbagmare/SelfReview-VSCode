@@ -1,5 +1,6 @@
 ﻿import type { DiffDocument, DiffFileModel } from "../../shared/diff";
 import type { FileId, SnapshotId } from "../../shared/git";
+import type { ReviewThread } from "../../shared/review";
 import type { ReviewError } from "../../shared/result";
 import type { SourceSelection } from "../../diff/viewModel";
 
@@ -17,6 +18,7 @@ export interface DiffViewProps {
   readonly document: LoadState<DiffDocument>;
   readonly files: ReadonlyMap<FileId, LoadState<DiffFileModel>>;
   readonly mode: DiffMode;
+  readonly threads?: readonly ReviewThread[];
   readonly selection?: SourceSelection;
   readonly onRequestDocument: () => void;
   readonly onRequestFile: (request: FileRequest) => void;

@@ -1,9 +1,11 @@
 ﻿<script lang="ts">
   import type { DiffRow, DiffSide } from "../../shared/diff";
+  import type { ReviewThread } from "../../shared/review";
   import { strings } from "../../shared/i18n";
   let {
     row,
     side,
+    threads = [],
     unified = false,
     selected = false,
     selectedOld = false,
@@ -12,6 +14,7 @@
   }: {
     row: DiffRow | null;
     side: DiffSide;
+    threads?: readonly ReviewThread[];
     unified?: boolean;
     selected?: boolean;
     selectedOld?: boolean;
@@ -24,39 +27,53 @@
   );
 </script>
 
-<div
-  class="line"
-  class:add={row?.kind === "add"}
-  class:delete={row?.kind === "delete"}
-  data-row-id={row?.id}
-  data-side={side}
-  data-gap={row === null ? true : undefined}
->
-  <span class="gutters">
-    {#each unified ? (["old", "new"] as const) : [side] as cellSide}
-      {@const number = cellSide === "old" ? row?.oldLine : row?.newLine}
-      {#if number != null}
-        <button
-          type="button"
-          data-row-id={row?.id}
-          data-side={cellSide}
-          data-line={number}
-          aria-label={`${strings[cellSide === "old" ? "diff.selectOldLine" : "diff.selectNewLine"]} ${number}`}
-          aria-pressed={unified
-            ? cellSide === "old"
-              ? selectedOld
-              : selectedNew
-            : selected}
-          onclick={() => onSelect(cellSide)}
-        >
-          {number}
-        </button>
-      {:else}<span class="empty-gutter"></span>{/if}
+<div class="row-group" data-diff-row={row?.id}>
+  <div
+    class="line"
+    class:add={row?.kind === "add"}
+    class:delete={row?.kind === "delete"}
+    data-row-id={row?.id}
+    data-side={side}
+    data-gap={row === null ? true : undefined}
+  >
+    <span class="gutters">
+      {#each unified ? (["old", "new"] as const) : [side] as cellSide}
+        {@const number = cellSide === "old" ? row?.oldLine : row?.newLine}
+        {#if number != null}
+          <button
+            type="button"
+            data-row-id={row?.id}
+            data-side={cellSide}
+            data-line={number}
+            aria-label={`${strings[cellSide === "old" ? "diff.selectOldLine" : "diff.selectNewLine"]} ${number}`}
+            aria-pressed={unified
+              ? cellSide === "old"
+                ? selectedOld
+                : selectedNew
+              : selected}
+            onclick={() => onSelect(cellSide)}
+          >
+            {number}
+          </button>
+        {:else}<span class="empty-gutter"></span>{/if}
+      {/each}
+    </span>
+    <span class="sign" aria-hidden="true">
+      {row?.kind === "add" ? "+" : row?.kind === "delete" ? "−" : " "}
+    </span><code>{display}</code>
+  </div>
+  {#each threads as thread (thread.id)}
+    {#each thread.comments as comment (comment.id)}
+      <article
+        class="inline-comment"
+        data-inline-comment={comment.id}
+        role="note"
+      >
+        <strong>{comment.author.displayName}</strong>
+        <p>{comment.body}</p>
+      </article>
     {/each}
-  </span>
-  <span class="sign" aria-hidden="true">
-    {row?.kind === "add" ? "+" : row?.kind === "delete" ? "−" : " "}
-  </span><code>{display}</code>
+  {/each}
 </div>
 
 <style>
@@ -69,6 +86,21 @@
     line-height: 20px;
     background: var(--vscode-editor-background);
     color: var(--vscode-editor-foreground);
+  }
+  .inline-comment {
+    min-width: 0;
+    padding: 8px 12px 8px 7ch;
+    border-top: 1px solid var(--vscode-panel-border);
+    border-left: 2px solid var(--vscode-textLink-foreground);
+    color: var(--vscode-editor-foreground);
+    background: var(--vscode-editor-background);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-family: var(--vscode-font-family, sans-serif);
+    line-height: 1.4;
+  }
+  .inline-comment p {
+    margin: 4px 0 0;
   }
   .line.add {
     background: var(
