@@ -253,7 +253,7 @@ async function main() {
   try {
     if (options.requireClean)
       assert.equal(
-        sourceStatus,
+        sourceStatusValue,
         "",
         "UI verification requires a clean source checkout",
       );
