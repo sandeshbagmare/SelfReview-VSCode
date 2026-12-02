@@ -38,11 +38,11 @@ Native result JSON files:
 
 An earlier stable run (`2026-12-02T05-53-59-562Z-8bc60856`, result SHA-256 `873906c006e07af131e52ecf880146ab3f316c0e787293391e23ec58f446f8e0`) resolved the same VS Code build but used orchestration Node `26.13.1`; it is retained and explicitly not counted as pinned-toolchain evidence. The later rerun above used Node `24.22.3`.
 
-## Release blockers
+## Initial pre-remediation release blockers (at commit `42312ae`)
 
 1. This branch is not the release candidate: its manifest remains `0.1.3`; the scoped Git diff and selected-line comment create/show/persist/reload flow is not integrated or verified here. The remote has no T-006 integration branch, and this branch has not produced a 1.0.0 artifact.
-2. The package audit has an unresolved Critical dependency vulnerability.
-3. These runs are Windows-only and do not supply the six-cell Windows/macOS/Linux × minimum/stable evidence for the scoped product. They do not exercise comment behavior or real product UI for the scoped flow.
+2. At this pre-remediation commit, the package audit had a Critical dependency vulnerability; it was fixed in candidate `4f555df` and passed all six CI cells as recorded in the follow-up below.
+3. The local preflight runs listed above are Windows-only and do not themselves supply cross-platform product evidence. Later six-cell CI passed against the package-branch candidate, but this branch still does not exercise the scoped comment behavior; scoped product acceptance remains open.
 4. GitHub's public API currently returns no open PRs or releases; `git ls-remote` finds no `v1.0.0` tag or T-006 integration branch, and no VSIX exists in this worktree. No package, final PR or marketplace publication is authorized while `STATUS.md` remains No-go.
 
 ## Existing Marketplace listing comparison
@@ -51,7 +51,7 @@ The public listing at <https://marketplace.visualstudio.com/items?itemName=Sande
 
 The passing foundation checks are useful preflight evidence only. They do not move T-006, scoped features or T-026 to Verified.
 
-## Security remediation follow-up (candidate, pending CI)
+## Security remediation follow-up (six-cell CI passed)
 
 On the package branch after preflight, pinned Node `24.22.3` / npm `11.20.0` ran `npm audit fix --package-lock-only --ignore-scripts --no-fund` without `--force`. The lockfile diff changes only the `node_modules/cross-spawn` record from `7.0.6` to `7.1.2`; `package.json` is unchanged. A fresh `npm ci --no-fund` installed 344 packages and reported zero vulnerabilities. npm declined the unreviewed optional install scripts for `@vscode/vsce-sign` and `esbuild`; no script approvals or execution-policy changes were made.
 
@@ -67,4 +67,4 @@ Post-remediation verification on the working-tree candidate:
 | `npm run test:coverage`                                                    | PASS overall: 91.87% lines (486/529) vs 85%. Diff, staging and export remain `NotImplemented`; their 95% gates are not met.                                                                                                    |
 | `npm run build`                                                            | PASS.                                                                                                                                                                                                                          |
 
-This remediation is not release acceptance: these checks used the Windows package worktree and the manifest remains `0.1.3`; no focused diff/comment implementation is present here. The previous six-cell workflow for commit `d0bb091d6ae09d5bc59fc84332f6b231e8c62302` failed only at dependency audit in all six cells. Push the lock-only candidate and require fresh six-cell CI before closing SEC-002. The earlier audit JSON remains historical evidence for the vulnerable pre-remediation lockfile; do not interpret it as the current candidate audit.
+This remediation is not release acceptance: local checks used the Windows package worktree and the manifest remains `0.1.3`; no focused diff/comment implementation is present here. The earlier six-cell workflow for `d0bb091d6ae09d5bc59fc84332f6b231e8c62302` failed at dependency audit in all six cells. The lock-only candidate was committed as `4f555df5bdba159304bb15fb3f7152ca114c3491`, with package-lock SHA-256 `f20d0074eda585598ad9c5d457ffeddaa9e7a265e841363aa99bd1cb6a562904`, then passed all six Windows/macOS/Linux × VS Code minimum/stable cells in [CI run 46840229692](https://github.com/sandeshbagmare/SelfReview-VSCode/actions/runs/46840229692), including dependency audit on every cell. This closes SEC-002 for that exact candidate. The earlier audit JSON remains historical evidence for the vulnerable pre-remediation lockfile; do not interpret it as the current candidate audit. Product acceptance, 1.0.0 packaging and release gates remain open.
