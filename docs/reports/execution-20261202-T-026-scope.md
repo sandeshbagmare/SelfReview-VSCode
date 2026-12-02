@@ -4,6 +4,7 @@ Date: 2026-12-02
 Branch: `feature/T-026-package`
 Base: `76da87d24d0bf140430555a9766b33ccda9e075b`
 Status: **In progress** — scope criteria updated; no product acceptance or release Go.
+Criteria commit: `60f8acf921afd4651d28a6d803ecd5f718e2b2fe` on `feature/T-026-package`.
 
 ## Owner decision applied
 
