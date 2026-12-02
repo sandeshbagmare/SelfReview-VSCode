@@ -29,6 +29,7 @@ const assets = [
   "out/extension.js",
   "media/webview.js",
   "media/webview.css",
+  `native/prebuilds/${process.platform}-${process.arch}/store_cleanup.node`,
 ];
 const hash = async (file) =>
   createHash("sha256")

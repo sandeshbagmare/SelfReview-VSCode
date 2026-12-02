@@ -78,7 +78,10 @@ async function main() {
     if (!/^[0-9a-f]{40,64}$/.test(source))
       throw new Error("Source identity was not returned by Git");
     report.source = source;
-    const dirty = sourceGit(["status", "--short"]);
+    const dirty = sourceGit(["status", "--short"])
+      .split(/\r?\n/)
+      .filter((entry) => !/^\?\? native\/prebuilds(?:\/|$)/.test(entry))
+      .join("\n");
     report.dirty = dirty;
     if (options.requireClean && dirty.trim())
       throw new Error("Native integration requires a clean source checkout");
