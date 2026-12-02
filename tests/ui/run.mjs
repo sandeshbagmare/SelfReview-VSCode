@@ -55,6 +55,17 @@ function git(
   return result.stdout.trim();
 }
 
+function sourceStatus() {
+  return git(["status", "--short"])
+    .split(/\r?\n/)
+    .filter(
+      (entry) =>
+        !/^\?\? native\/prebuilds(?:\/|$)/.test(entry) &&
+        !/^\?\? tests\/components\/.*\/__screenshots__(?:\/|$)/.test(entry),
+    )
+    .join("\n");
+}
+
 function redact(text) {
   return text.replace(/nonce-[^'"\s]+/g, "nonce-<redacted>");
 }
@@ -198,7 +209,7 @@ async function fixture(root) {
 async function main() {
   const options = readOptions(process.argv.slice(2), process.env, repo);
   const sourceCommit = git(["rev-parse", "HEAD"]);
-  const sourceStatus = git(["status", "--short"]);
+  const sourceStatusValue = sourceStatus();
   const runId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${options.version}-${sourceCommit.slice(0, 8)}-${randomUUID().slice(0, 8)}`;
   const directory = path.join(
     options.artifactsBase,
@@ -213,7 +224,7 @@ async function main() {
     kind: "comment-flow-ui-smoke",
     status: "failed",
     sourceCommit,
-    sourceStatus,
+    sourceStatus: sourceStatusValue,
     requestedVersion: options.version,
     sourceCleanRequired: options.requireClean,
     platform: {
@@ -412,7 +423,7 @@ async function main() {
       sourceCommit,
       "Source commit changed during UI run",
     );
-    result.sourceStatusAfter = git(["status", "--short"]);
+    result.sourceStatusAfter = sourceStatus();
     if (options.requireClean)
       assert.equal(
         result.sourceStatusAfter,
