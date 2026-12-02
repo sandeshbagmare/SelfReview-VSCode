@@ -361,8 +361,8 @@ export function createStoreAccess(
       }
       await verify(path, identity);
       if (owned.get(path) !== identity) return denied();
-      retire(path, identity);
       const parents = ownedParents.get(path);
+      retire(path, identity);
       const parent = parents?.find(
         (candidate) => candidate.path === dirname(path),
       );
