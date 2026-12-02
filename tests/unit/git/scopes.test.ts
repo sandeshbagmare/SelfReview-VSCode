@@ -71,12 +71,34 @@ it("keeps index-only, worktree-only and mixed changes on their exact scope sides
   await fixture.write("untracked.txt", "untracked only\n");
   await fixture.write(".gitignore", "ignored.txt\n");
   await fixture.write("ignored.txt", "must not appear\n");
+  await fixture.write(".selfreview/review.json", '{"threads":[]}\n');
+  await fixture.write(
+    ".selfreview/review.json.00000000-0000-4000-8000-000000000001.tmp",
+    "pending write\n",
+  );
+  await fixture.write(
+    ".selfreview/review.json.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.tmp",
+    "User file, not a UUID temp\n",
+  );
+  await fixture.write(".selfreview/comments.json", '{"threads":[]}\n');
+  await fixture.write(".selfreview/review.lock", "lock\n");
+  await fixture.write(
+    ".selfreview/sessions/00000000-0000-4000-8000-000000000001.json",
+    '{"threads":[]}\n',
+  );
+  await fixture.write(".selfreview/recovery/session.json", '{"threads":[]}\n');
+  await fixture.write(".selfreview/recovery/session.previous", "old review\n");
+  await fixture.write(".selfreview/review-rules.md", "Review rules\n");
+  await fixture.write("elsewhere/review.json", "User data\n");
   const indexBefore = await readFile(join(fixture.repo, ".git", "index"));
   const staged = await diff(service, repositoryId, { kind: "staged" });
   const working = await diff(service, repositoryId, { kind: "working" });
   expect(paths(staged)).toEqual(["staged-only.txt", "tracked.txt"]);
   expect(paths(working)).toEqual([
     ".gitignore",
+    ".selfreview/review-rules.md",
+    ".selfreview/review.json.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.tmp",
+    "elsewhere/review.json",
     "tracked.txt",
     "untracked.txt",
   ]);

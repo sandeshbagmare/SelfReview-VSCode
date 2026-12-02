@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ExtensionContext } from "vscode";
 import { activate, deactivate } from "../../src/extension";
-import { ReviewPanel } from "../../src/panel/ReviewPanel";
 
 const state = vi.hoisted(() => ({
   trusted: true,
@@ -21,6 +20,9 @@ vi.mock("vscode", () => ({
     get isTrusted() {
       return state.trusted;
     },
+    workspaceFolders: [],
+    fs: { isWritableFileSystem: () => true },
+    onDidChangeWorkspaceFolders: () => ({ dispose() {} }),
   },
   env: { language: "en" },
   ViewColumn: { Active: 1 },
@@ -40,6 +42,7 @@ vi.mock("vscode", () => ({
     showWarningMessage: async (message: string) => {
       state.warnings.push(message);
     },
+    showQuickPick: async () => undefined,
     createWebviewPanel: () => {
       let onDispose = () => {};
       const panel = {
@@ -84,6 +87,10 @@ const context = () =>
   ({
     extensionUri: { toString: () => "test://extension" },
     subscriptions: [],
+    globalState: {
+      get: () => undefined,
+      update: async () => undefined,
+    },
   }) as unknown as ExtensionContext;
 afterEach(() => {
   for (const panel of state.panels) panel.dispose();
@@ -98,14 +105,15 @@ afterEach(() => {
 describe("actual host boundary with an isolated platform double", () => {
   it("keeps untrusted workspaces from opening an executable review", async () => {
     state.trusted = false;
-    activate(context());
+    await activate(context());
     state.command?.();
     await Promise.resolve();
     expect(state.panels).toHaveLength(0);
     expect(state.warnings).toHaveLength(1);
   });
   it("responds through dispatch and reuses its existing panel", async () => {
-    activate(context());
+    const ctx = context();
+    await activate(ctx);
     state.command?.();
     expect(state.panels).toHaveLength(1);
     expect(state.panels[0].html).toContain("Content-Security-Policy");
@@ -124,7 +132,7 @@ describe("actual host boundary with an isolated platform double", () => {
             capabilities: [],
             repositories: [],
             activeSession: null,
-            diffState: "unavailable",
+            diffState: "noRepository",
           },
         },
       },
@@ -138,19 +146,23 @@ describe("actual host boundary with an isolated platform double", () => {
   });
   it("disposes once and suppresses a response after its panel closes", async () => {
     const ctx = context();
-    await ReviewPanel.createOrShow(ctx);
+    await activate(ctx);
+    state.command?.();
     const pending = state.receive?.({
       protocolVersion: 1,
       requestId: "closing",
       type: "bootstrap",
       payload: {},
     });
-    ctx.subscriptions[0].dispose();
-    ctx.subscriptions[0].dispose();
+    const panelSubscription = ctx.subscriptions.at(-1) as {
+      dispose(): void;
+    };
+    panelSubscription.dispose();
+    panelSubscription.dispose();
     await pending;
     expect(state.panels[0].closed).toBe(true);
     expect(state.responses).toEqual([]);
-    await ReviewPanel.createOrShow(ctx);
+    state.command?.();
     expect(state.panels).toHaveLength(2);
     expect(state.panels[1].closed).toBe(false);
   });

@@ -1,5 +1,5 @@
-﻿import { afterEach, expect, it, vi } from "vitest";
-import { userEvent } from "@vitest/browser/context";
+﻿import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { page, userEvent } from "@vitest/browser/context";
 import { mount, tick, unmount } from "svelte";
 import { fromStore, writable } from "svelte/store";
 import DiffView from "../../../src/webview-svelte/diff/DiffView.svelte";
@@ -18,10 +18,16 @@ import type { SourceSelection } from "../../../src/diff/viewModel";
 import { documentModel, fileId, model } from "../../fixtures/diff/views/models";
 
 let instance: ReturnType<typeof mount> | undefined;
+let target: HTMLDivElement | undefined;
+beforeEach(async () => {
+  await page.viewport(1200, 800);
+});
 afterEach(async () => {
   if (instance) await unmount(instance);
   instance = undefined;
   document.body.replaceChildren();
+  target = undefined;
+  await page.viewport(1200, 800);
 });
 
 const selection: SourceSelection = {
@@ -62,16 +68,22 @@ function render(initialModel = model, initialSelection?: SourceSelection) {
     onModeChange: vi.fn(),
     onToggleFile: vi.fn(),
   };
-  instance = mount(DiffView, { target: document.body, props });
+  target = document.createElement("div");
+  document.body.append(target);
+  instance = mount(DiffView, { target, props });
   return { state, props };
 }
+function componentRoot(): HTMLDivElement {
+  expect(target).toBeDefined();
+  return target!;
+}
 function element<T extends HTMLElement = HTMLElement>(selector: string): T {
-  const result = document.querySelector<T>(selector);
+  const result = componentRoot().querySelector<T>(selector);
   expect(result, selector).not.toBeNull();
   return result!;
 }
 function selectedLines() {
-  return document.querySelectorAll(
+  return componentRoot().querySelectorAll(
     'button[data-row-id][data-side][aria-pressed="true"]',
   );
 }
@@ -152,7 +164,9 @@ it.each([
         "aria-expanded",
       ),
     ).toBe("true");
-    expect(document.querySelector(".line code")?.textContent).toBe("context");
+    expect(componentRoot().querySelector(".line code")?.textContent).toBe(
+      "context",
+    );
     expect(props.onSelect).not.toHaveBeenCalled();
     expect(props.onModeChange).not.toHaveBeenCalled();
   },
@@ -166,8 +180,8 @@ it.each([
   async (_identity, incompatible) => {
     const { props } = render(incompatible);
     await tick();
-    expect(document.querySelector(".line code")).toBeNull();
-    expect(document.body.textContent).not.toContain(
+    expect(componentRoot().querySelector(".line code")).toBeNull();
+    expect(componentRoot().textContent).not.toContain(
       '<img src=x onerror="globalThis.compromised=true"> & source',
     );
     expect(selectedLines()).toHaveLength(0);
@@ -185,7 +199,7 @@ it.each([
   async (_identity, incompatible) => {
     const { props } = render(model, incompatible);
     await tick();
-    expect(document.querySelector(".line code")).not.toBeNull();
+    expect(componentRoot().querySelector(".line code")).not.toBeNull();
     expect(selectedLines()).toHaveLength(0);
     expectNoSelectionEffects(props);
   },
@@ -246,7 +260,7 @@ it("clears previously selected line when the document snapshot changes", async (
     ]),
   };
   await tick();
-  expect(document.querySelector(".line code")).not.toBeNull();
+  expect(componentRoot().querySelector(".line code")).not.toBeNull();
   expect(selectedLines()).toHaveLength(0);
   expectNoSelectionEffects(props);
 });

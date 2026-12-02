@@ -35,6 +35,14 @@ function setup() {
     getPatch: vi
       .fn<ReviewTransport["getPatch"]>()
       .mockResolvedValue({ ok: true, value: patch() }),
+    applyReview: vi.fn<ReviewTransport["applyReview"]>().mockResolvedValue({
+      ok: false,
+      error: {
+        code: "notAllowed",
+        messageKey: "protocol.routeNotAvailable",
+        retryable: false,
+      },
+    }),
     dispose: vi.fn(),
   };
   return { transport, state: createReviewState(transport) };
@@ -142,7 +150,7 @@ it("publishes corruption and uncertainty without substituting an empty saved ses
       code: "ioFailure" as const,
       messageKey: "store.commitUncertain",
       retryable: true,
-      details: { outcome: "unknown", revision: 4 },
+      details: { outcome: "unknown", lastAcceptedRevision: 4 },
     },
   };
   transport.connectWorkspace.mockResolvedValue(failure);

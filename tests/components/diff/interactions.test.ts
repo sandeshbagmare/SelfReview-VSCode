@@ -1,5 +1,5 @@
-import { afterEach, expect, it, vi } from "vitest";
-import { userEvent } from "@vitest/browser/context";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { page, userEvent } from "@vitest/browser/context";
 import { mount, tick, unmount } from "svelte";
 import { fromStore, writable } from "svelte/store";
 import DiffView from "../../../src/webview-svelte/diff/DiffView.svelte";
@@ -10,10 +10,16 @@ import type {
 import { documentModel, fileId, model } from "../../fixtures/diff/views/models";
 
 let instance: ReturnType<typeof mount> | undefined;
+let target: HTMLDivElement | undefined;
+beforeEach(async () => {
+  await page.viewport(1200, 800);
+});
 afterEach(async () => {
   if (instance) await unmount(instance);
   instance = undefined;
   document.body.replaceChildren();
+  target = undefined;
+  await page.viewport(1200, 800);
 });
 
 function render(initialMode: DiffMode) {
@@ -39,12 +45,19 @@ function render(initialMode: DiffMode) {
     onSelect,
     onModeChange,
   };
-  instance = mount(DiffView, { target: document.body, props });
+  target = document.createElement("div");
+  document.body.append(target);
+  instance = mount(DiffView, { target, props });
   return { onSelect, onModeChange };
 }
 
+function componentRoot(): HTMLDivElement {
+  expect(target).toBeDefined();
+  return target!;
+}
+
 function cell(row: string, side: "old" | "new") {
-  const element = document.querySelector<HTMLButtonElement>(
+  const element = componentRoot().querySelector<HTMLButtonElement>(
     `button[data-row-id="${row}"][data-side="${side}"]`,
   );
   expect(element).not.toBeNull();
@@ -122,7 +135,9 @@ it.each(["split", "unified"] as const)(
 it("keeps split gaps and EOF annotations outside source selection", async () => {
   const { onSelect } = render("split");
   await tick();
-  const gaps = Array.from(document.querySelectorAll<HTMLElement>("[data-gap]"));
+  const gaps = Array.from(
+    componentRoot().querySelectorAll<HTMLElement>("[data-gap]"),
+  );
   expect(gaps.length).toBeGreaterThan(0);
   for (const gap of gaps) {
     expect(gap.matches("button, [role=button], [tabindex='0']")).toBe(false);
@@ -132,7 +147,7 @@ it("keeps split gaps and EOF annotations outside source selection", async () => 
     await userEvent.click(gap);
   }
   const annotation = Array.from(
-    document.querySelectorAll<HTMLElement>("[data-eof]"),
+    componentRoot().querySelectorAll<HTMLElement>("[data-eof]"),
   ).find((element) => element.textContent?.includes("newline"));
   expect(annotation).toBeDefined();
   expect(
@@ -164,7 +179,7 @@ it("preserves physical selection and toggle focus across controlled mode changes
     ["Split", "split"],
   ] as const) {
     const toggle = Array.from(
-      document.querySelectorAll<HTMLButtonElement>("button"),
+      componentRoot().querySelectorAll<HTMLButtonElement>("button"),
     ).find((element) => element.textContent?.trim() === label);
     expect(toggle).toBeDefined();
     await userEvent.click(toggle!);

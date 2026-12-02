@@ -8,7 +8,6 @@ import { fileURLToPath } from "node:url";
 import { _electron } from "playwright";
 import { resolveVSCode } from "./runtime.mjs";
 import {
-  modifier,
   command,
   assertSafeLaunch,
   trustGeneratedFixture,
@@ -19,6 +18,7 @@ import {
   isolatedGitEnvironment,
 } from "./options.mjs";
 import { inspectRecording } from "./inspect.mjs";
+import { captureCommentFlow } from "./comment-flow.mjs";
 
 const repo = fileURLToPath(new URL("../../", import.meta.url));
 const assets = [
@@ -82,17 +82,21 @@ async function findReviewFrame(page) {
 async function connected(page, stage, directory, result) {
   const frame = await findReviewFrame(page);
   await frame
-    .getByRole("status")
-    .filter({ hasText: "Review workspace connected." })
-    .waitFor({ timeout: 15000 });
+    .getByRole("heading", { name: "SelfReview", exact: true })
+    .waitFor({ state: "visible", timeout: 15000 });
   await frame
-    .getByText(
-      "The review foundation is ready. Diff and comment tools are being integrated.",
-      { exact: true },
-    )
-    .waitFor();
+    .getByText("Review Git changes and discuss findings before you push.", {
+      exact: true,
+    })
+    .waitFor({ state: "visible", timeout: 15000 });
+  await frame.locator('main[aria-busy="false"]').waitFor({
+    state: "attached",
+    timeout: 15000,
+  });
   const observed = await frame.evaluate(() => {
     const main = document.querySelector("main");
+    const header = document.querySelector(".app-header");
+    const comments = document.querySelector(".comments");
     const policy =
       document.querySelector('meta[http-equiv="Content-Security-Policy"]')
         ?.content || "";
@@ -104,10 +108,8 @@ async function connected(page, stage, directory, result) {
     return {
       busy: main.getAttribute("aria-busy"),
       text: main.innerText,
-      padding: getComputedStyle(main).paddingLeft,
-      rootFont: getComputedStyle(document.documentElement).fontSize,
-      bodyFont: getComputedStyle(document.body).fontSize,
-      lineHeight: getComputedStyle(document.querySelector("p")).lineHeight,
+      headerPadding: getComputedStyle(header).paddingLeft,
+      commentsPadding: getComputedStyle(comments).paddingLeft,
       externalCssLoaded: [
         ...document.querySelectorAll('link[rel="stylesheet"]'),
       ].some(
@@ -123,17 +125,16 @@ async function connected(page, stage, directory, result) {
       policy,
     };
   });
+  observed.policy = redact(observed.policy);
+  result.checks.push({
+    stage,
+    frameScheme: new URL(frame.url()).protocol,
+    ...observed,
+  });
   assert.equal(observed.busy, "false");
   assert.equal(observed.externalCssLoaded, true);
-  assert.equal(
-    parseFloat(observed.padding),
-    1.5 * parseFloat(observed.rootFont),
-  );
-  assert(
-    Math.abs(
-      parseFloat(observed.lineHeight) - 1.6 * parseFloat(observed.bodyFont),
-    ) < 0.11,
-  );
+  assert.equal(observed.headerPadding, "12px");
+  assert.equal(observed.commentsPadding, "12px");
   assert.equal(observed.productScripts, 1);
   assert.equal(observed.productNonceMatches, true);
   assert(
@@ -141,15 +142,9 @@ async function connected(page, stage, directory, result) {
       !observed.policy.includes("unsafe-eval"),
   );
   assert(observed.policy.includes("default-src 'none'"));
-  observed.policy = redact(observed.policy);
   await page.screenshot({
     path: path.join(directory, `${stage}.png`),
     scale: "css",
-  });
-  result.checks.push({
-    stage,
-    frameScheme: new URL(frame.url()).protocol,
-    ...observed,
   });
   return frame;
 }
@@ -192,11 +187,12 @@ async function fixture(root) {
     GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z",
     GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z",
   });
-  await fs.writeFile(
-    path.join(folder, "sample.ts"),
-    'export const greeting = "Hello, reviewer";\n',
-  );
-  return { folder, environment };
+  return {
+    folder,
+    file: path.join(folder, "sample.ts"),
+    storeFile: path.join(folder, ".selfreview", "review.json"),
+    environment,
+  };
 }
 
 async function main() {
@@ -214,7 +210,7 @@ async function main() {
   );
   await fs.mkdir(directory, { recursive: true });
   const result = {
-    kind: "foundation-ui-smoke",
+    kind: "comment-flow-ui-smoke",
     status: "failed",
     sourceCommit,
     sourceStatus,
@@ -276,8 +272,12 @@ async function main() {
       result.assets[asset] = await hash(destination);
     }
     result.lockfileSha256 = await hash(path.join(repo, "package-lock.json"));
-    const { folder, environment: fixtureEnvironment } =
-      await fixture(temporary);
+    const {
+      folder,
+      file: fixtureFile,
+      storeFile,
+      environment: fixtureEnvironment,
+    } = await fixture(temporary);
     const profile = path.join(temporary, "profile"),
       extensions = path.join(temporary, "extensions");
     await fs.mkdir(path.join(profile, "User"), { recursive: true });
@@ -356,40 +356,17 @@ async function main() {
     tracing = true;
     await command(page, "SelfReview: Open Review");
     let frame = await connected(page, "01-connected", directory, result);
-    await page
-      .getByRole("tab", { name: "SelfReview", exact: false })
-      .first()
-      .click();
-    const detached = page.waitForEvent("framedetached", {
-      predicate: (candidate) => candidate === frame,
-      timeout: 20000,
+    frame = await captureCommentFlow({
+      page,
+      frame,
+      fixtureFile,
+      storeFile,
+      artifactDirectory: path.join(directory, "comment-flow"),
+      result,
     });
-    await page.keyboard.press(`${modifier}+w`);
-    await detached;
-    await page.screenshot({
-      path: path.join(directory, "01b-closed.png"),
-      scale: "css",
-    });
-    result.actions.push(
-      "Closed actual review tab and observed its frame detach",
-    );
-    await command(page, "SelfReview: Open Review");
-    frame = await connected(page, "02-reopened", directory, result);
-    const reloaded = Promise.any([
-      page.waitForEvent("framenavigated", {
-        predicate: (candidate) => candidate === frame,
-        timeout: 20000,
-      }),
-      page.waitForEvent("framedetached", {
-        predicate: (candidate) => candidate === frame,
-        timeout: 20000,
-      }),
-    ]);
-    await command(page, "Developer: Reload Webviews");
-    await reloaded;
     frame = await connected(page, "03-reloaded", directory, result);
     result.actions.push(
-      "Reloaded actual webview and observed a navigation/disposal boundary plus connected state",
+      "After comment-flow reopen/reload, rechecked actual connected shell, bundled CSS, script nonce, and CSP",
     );
     await frame.evaluate(() => {
       window.__selfreviewCspProbe = { ran: false, violations: [] };
