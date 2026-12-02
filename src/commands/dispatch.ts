@@ -2,6 +2,12 @@ import {
   parseRequestEnvelope,
   type ResponseEnvelope,
 } from "../shared/protocol";
+import type {
+  FileId,
+  RepositoryId,
+  ReviewScope,
+  SnapshotId,
+} from "../shared/git";
 import { err, type Result } from "../shared/result";
 import { isId, isRecord } from "../shared/validation";
 
@@ -9,6 +15,16 @@ interface DispatchContext {
   readonly trusted: boolean;
   readonly readOnly: boolean;
   readonly bootstrap: () => Promise<Result<unknown>>;
+  readonly getReview?: (sessionId: string) => Promise<Result<unknown>>;
+  readonly getDiff?: (
+    repositoryId: RepositoryId,
+    scope: ReviewScope,
+  ) => Promise<Result<unknown>>;
+  readonly getPatch?: (
+    snapshotId: SnapshotId,
+    fileId: FileId,
+  ) => Promise<Result<unknown>>;
+  readonly onUnexpectedFailure?: () => void;
 }
 
 const readRequests = new Set([
