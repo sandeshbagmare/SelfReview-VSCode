@@ -13,6 +13,15 @@ const {
 
 async function main() {
   const repository = path.resolve(__dirname, "../..");
+  const requiredHostChecks = [
+    "T-003 native service discovers its own real repository and HEAD",
+    "T-003 native staged scope uses HEAD to the actual index's canonical bytes",
+    "T-003 native working scope, patch and context retain converted Unicode bytes without changing the index or raw file",
+    "T-003 native commit scope uses the expected immutable endpoints",
+    "T-003 native range scope uses the expected immutable endpoints",
+    "T-003 native branch scope uses the expected immutable endpoints",
+    "T-003 native service returns typed cancellation from the host's AbortSignal",
+  ];
   const { isolatedGitEnvironment, readOptions } =
     await import("../ui/options.mjs");
   const options = readOptions(
@@ -223,6 +232,7 @@ async function main() {
   } finally {
     await finishIntegrationReport(report, {
       root,
+      requiredHostChecks,
       close: () => closeIntegrationApplication(app, child),
       remove: async (ownedRoot) => {
         await fs.rm(ownedRoot, {

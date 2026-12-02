@@ -11,7 +11,7 @@ async function closeIntegrationApplication(app, child) {
 /** Finalizes only test-owned resources and preserves the first failure. */
 async function finishIntegrationReport(
   report,
-  { root, close, remove, persist },
+  { root, close, remove, persist, requiredHostChecks = [] },
 ) {
   function cleanupFailure(phase, error) {
     const message = failureMessage(error);
@@ -23,6 +23,16 @@ async function finishIntegrationReport(
     await close();
   } catch (error) {
     cleanupFailure("close", error);
+  }
+  if (report.status === "passed" && requiredHostChecks.length > 0) {
+    const checks = report.host?.checks;
+    const missing = Array.isArray(checks)
+      ? requiredHostChecks.filter((check) => !checks.includes(check))
+      : [...requiredHostChecks];
+    if (missing.length > 0) {
+      report.status = "failed";
+      report.error ??= `Missing required host checks: ${missing.join(", ")}`;
+    }
   }
   if (root) {
     report.fixtureCleanup = "retained-for-failure-diagnosis";
