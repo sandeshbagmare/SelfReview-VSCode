@@ -1,6 +1,6 @@
 # SelfReview 1.0.0
 
-Status: Focused-core implementation, 2026-12-02. Foundation and shared contracts are integrated. Git scopes, diff rendering, comment storage and current UI composition have candidate evidence but remain subject to applicable review, test and integration gates. No product feature or release is verified. The owner-approved 1.0.0 scope is recorded in [T-026 owner scope decision](docs/reports/T-026-owner-scope-decision-20261202.md); see STATUS.md and the execution ledger for current evidence and blockers.
+Status: Focused-core implementation, 2026-12-02. Foundation and shared contracts are integrated. The T-005 comment-storage backend task is independently Verified; its integration into the 1.0 review/comment flow remains pending T-006. Git scopes, diff rendering and current UI composition have candidate evidence but remain subject to applicable review, test and integration gates. No product feature or release is verified. The owner-approved 1.0.0 scope is recorded in [T-026 owner scope decision](docs/reports/T-026-owner-scope-decision-20261202.md); see STATUS.md and the execution ledger for current evidence and blockers.
 
 ## Product
 

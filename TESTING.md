@@ -1,6 +1,6 @@
 # TESTING
 
-This is the test contract for SelfReview 1.0.0, not a record of completed product-feature verification. Foundation and T-002 harness are verified only within their task scopes; see [STATUS.md](STATUS.md) and the [T-002 status record](docs/reports/T-002-harness-status-20261202.md). The owner-approved product scope is the current changed-file review plus basic single-line comment create/show/persist/reload. The 70-item roadmap is not a release-count gate. Current-scope behavior, full existing test suite, applicable coverage, security, accessibility, performance and platform gates remain required.
+This is the test contract for SelfReview 1.0.0, not a record of completed product-feature verification. Foundation and T-002 harness are verified only within their task scopes; the T-005 comment-storage backend task is Verified but does not verify any product feature or UI. See [STATUS.md](STATUS.md), the [T-002 status record](docs/reports/T-002-harness-status-20261202.md), and the [T-005 backend status record](docs/reports/T-005-backend-status-20261202.md). The owner-approved product scope is the current changed-file review plus basic single-line comment create/show/persist/reload. The 70-item roadmap is not a release-count gate. Current-scope behavior, full existing test suite, applicable coverage, security, accessibility, performance and platform gates remain required.
 
 ## Ownership and evidence
 

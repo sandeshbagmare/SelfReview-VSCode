@@ -16,7 +16,7 @@ The 70 items remain the product roadmap, not a release-count quota. The owner-ap
 | 10 | Binary and image file diff placeholders, with image side by side. | 4 | Backlog | Pending | Pending | No |
 | 11 | Large file handling with virtualized rendering. | 4 | Backlog | Pending | Pending | No |
 | 12 | Whitespace ignore toggle and wrap lines toggle. | 4 | Backlog | Pending | Pending | No |
-| 13 | Add a comment on a single line by clicking the plus on the gutter. | 5 | Backlog | Pending | Pending | No |
+| 13 | Add a comment on a single line by clicking the plus on the gutter. | 5 | In progress | Pending | Pending | No |
 | 14 | Add a comment on a line range. | 5 | Backlog | Pending | Pending | No |
 | 15 | Add a general comment on the whole review. | 5 | Backlog | Pending | Pending | No |
 | 16 | Add a comment on a file. | 5 | Backlog | Pending | Pending | No |
