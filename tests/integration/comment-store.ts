@@ -132,7 +132,8 @@ export async function runCommentStoreLifecycle(
       context(unavailableId),
     );
     assert.equal(unavailable.ok, false);
-    if (!unavailable.ok) assert.equal(unavailable.error.code, "notAllowed");
+    if (!unavailable.ok)
+      assert.equal(unavailable.error.code, "undoUnavailable");
     assert.deepEqual(await readFile(activePath), bytes);
     checks.push(
       "Actual Store restart retains replay history and keeps inverse memory private",
