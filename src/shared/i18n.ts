@@ -65,10 +65,22 @@ export const strings = {
   "review.contextChanged": "The review context changed. Reopen the review.",
   "review.storeLoadFailed":
     "The saved review could not be loaded. Its files have been preserved.",
+  "store.ioFailure": "The local review store could not be accessed.",
+  "store.nativeCleanupUnavailable":
+    "Secure local review cleanup is unavailable on this platform.",
   "review.storeCommitUncertain":
     "The saved review may have changed. Reload it after workspace access is restored.",
   "review.invalidResponse":
     "The host returned an invalid review response. Reload the review.",
+  "review.you": "You",
+  "review.comments": "Review comments",
+  "review.noComments": "No comments yet.",
+  "review.addCommentToLine": "Add comment to selected line",
+  "review.newComment": "New comment",
+  "review.commentPlaceholder": "Write a comment…",
+  "review.postComment": "Post comment",
+  "review.commentAdded": "Comment added.",
+  "review.commentFailed": "Could not add the comment.",
 } as const;
 
 export type MessageKey = keyof typeof strings;

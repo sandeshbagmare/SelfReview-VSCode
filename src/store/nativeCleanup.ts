@@ -1,6 +1,10 @@
 import { existsSync } from "node:fs";
-import { join, resolve } from "node:path";
-import type { StoreDirectoryHandle, StoreIdentity } from "./persistence";
+import { basename, dirname, join, resolve } from "node:path";
+import {
+  StorePersistenceError,
+  type StoreDirectoryHandle,
+  type StoreIdentity,
+} from "./persistence";
 
 interface NativeDirectoryHandle {
   unlink(name: string, dev: bigint, ino: bigint): boolean;
@@ -25,19 +29,32 @@ function binaryPath(): string {
     "store_cleanup.node",
   );
   const candidates = [
-    resolve(process.cwd(), relative),
-    typeof __dirname === "string"
+    typeof __dirname === "string" ? resolve(__dirname, "..", relative) : "",
+    typeof __dirname === "string" && basename(dirname(__dirname)) === "src"
       ? resolve(__dirname, "..", "..", relative)
       : "",
   ].filter((candidate) => candidate.length > 0);
   const candidate = candidates.find((path) => existsSync(path));
-  if (!candidate) throw new Error("store.nativeCleanupUnavailable");
+  if (!candidate)
+    throw new StorePersistenceError({
+      code: "ioFailure",
+      messageKey: "store.nativeCleanupUnavailable",
+      retryable: true,
+    });
   return candidate;
 }
 
 function nativeModule(): NativeCleanupModule {
   if (!loaded) {
-    loaded = require(binaryPath()) as NativeCleanupModule;
+    try {
+      loaded = require(binaryPath()) as NativeCleanupModule;
+    } catch {
+      throw new StorePersistenceError({
+        code: "ioFailure",
+        messageKey: "store.nativeCleanupUnavailable",
+        retryable: true,
+      });
+    }
   }
   return loaded;
 }
