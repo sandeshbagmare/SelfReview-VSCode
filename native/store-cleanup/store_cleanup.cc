@@ -288,7 +288,7 @@ class DirectoryHandle : public Napi::ObjectWrap<DirectoryHandle> {
                             currentParent.ino == actual_.ino;
     CloseHandle(current);
     if (!parentOkay) return Napi::Boolean::New(env, false);
-    const std::wstring leafName = wide(std::string("\\") + name);
+    const std::wstring leafName = wide(name);
     if (leafName.empty()) return throwError(env, "EINVAL", "invalid store cleanup name");
     UNICODE_STRING objectName{};
     objectName.Buffer = const_cast<PWSTR>(leafName.c_str());
