@@ -36,6 +36,13 @@ Napi::Value throwError(Napi::Env env, const char* code, const char* message) {
   return env.Null();
 }
 
+Napi::Error errorWithCode(Napi::Env env, const char* code,
+                          const char* message) {
+  Napi::Error error = Napi::Error::New(env, message);
+  error.Set("code", Napi::String::New(env, code));
+  return error;
+}
+
 #ifndef _WIN32
 const char* errnoCode(int value) {
   switch (value) {
@@ -67,6 +74,10 @@ bool statIdentity(const struct stat& info, Identity* result) {
   result->dev = static_cast<uint64_t>(info.st_dev);
   result->ino = static_cast<uint64_t>(info.st_ino);
   return true;
+}
+
+bool missingPathError(int value) {
+  return value == ENOENT || value == ENOTDIR || value == ELOOP;
 }
 #else
 
@@ -112,6 +123,11 @@ bool fileIdentity(HANDLE handle, Identity* result) {
   result->ino = (static_cast<uint64_t>(info.nFileIndexHigh) << 32) |
                 static_cast<uint64_t>(info.nFileIndexLow);
   return true;
+}
+
+bool missingPathError(DWORD value) {
+  return value == ERROR_FILE_NOT_FOUND || value == ERROR_PATH_NOT_FOUND ||
+         value == ERROR_CANT_ACCESS_FILE || value == ERROR_CANT_RESOLVE_FILENAME;
 }
 
 bool isReparse(HANDLE handle) {
@@ -183,14 +199,21 @@ class DirectoryHandle : public Napi::ObjectWrap<DirectoryHandle> {
 #endif
                  );
     if (fd_ < 0) {
-      throw Napi::Error::New(env, "store directory open failed");
+      const int error = errno;
+      throw errorWithCode(env, errnoCode(error), "store directory open failed");
     }
     struct stat info{};
-    if (fstat(fd_, &info) != 0 || !statIdentity(info, &actual_) ||
-        actual_.dev != expected_.dev || actual_.ino != expected_.ino) {
+    if (fstat(fd_, &info) != 0) {
+      const int error = errno;
       ::close(fd_);
       fd_ = -1;
-      throw Napi::Error::New(env, "store directory identity changed");
+      throw errorWithCode(env, errnoCode(error), "store directory stat failed");
+    }
+    if (!statIdentity(info, &actual_) || actual_.dev != expected_.dev ||
+        actual_.ino != expected_.ino) {
+      ::close(fd_);
+      fd_ = -1;
+      throw errorWithCode(env, "ESTALE", "store directory identity changed");
     }
 #else
     const std::wstring name = wide(path_);
@@ -200,12 +223,25 @@ class DirectoryHandle : public Napi::ObjectWrap<DirectoryHandle> {
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
         OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
         nullptr);
-    if (handle_ == INVALID_HANDLE_VALUE) throw Napi::Error::New(env, "store directory open failed");
-    if (isReparse(handle_) || !fileIdentity(handle_, &actual_) ||
-        actual_.dev != expected_.dev || actual_.ino != expected_.ino) {
+    if (handle_ == INVALID_HANDLE_VALUE) {
+      const DWORD error = GetLastError();
+      throw errorWithCode(env, winCode(error), "store directory open failed");
+    }
+    if (isReparse(handle_)) {
       CloseHandle(handle_);
       handle_ = INVALID_HANDLE_VALUE;
-      throw Napi::Error::New(env, "store directory identity changed");
+      throw errorWithCode(env, "ESTALE", "store directory is a reparse point");
+    }
+    if (!fileIdentity(handle_, &actual_)) {
+      const DWORD error = GetLastError();
+      CloseHandle(handle_);
+      handle_ = INVALID_HANDLE_VALUE;
+      throw errorWithCode(env, winCode(error), "store directory stat failed");
+    }
+    if (actual_.dev != expected_.dev || actual_.ino != expected_.ino) {
+      CloseHandle(handle_);
+      handle_ = INVALID_HANDLE_VALUE;
+      throw errorWithCode(env, "ESTALE", "store directory identity changed");
     }
 #endif
   }
@@ -260,14 +296,21 @@ class DirectoryHandle : public Napi::ObjectWrap<DirectoryHandle> {
 
 #ifndef _WIN32
     struct stat parent{};
-    if (lstat(path_.c_str(), &parent) != 0) return Napi::Boolean::New(env, false);
+    if (lstat(path_.c_str(), &parent) != 0) {
+      const int error = errno;
+      if (missingPathError(error)) return Napi::Boolean::New(env, false);
+      return throwError(env, errnoCode(error), "store parent stat failed");
+    }
     Identity currentParent{0, 0};
     if (!statIdentity(parent, &currentParent) ||
         currentParent.dev != actual_.dev || currentParent.ino != actual_.ino)
       return Napi::Boolean::New(env, false);
     struct stat leaf{};
-    if (fstatat(fd_, name.c_str(), &leaf, AT_SYMLINK_NOFOLLOW) != 0)
-      return throwErrno(env, "store leaf stat failed");
+    if (fstatat(fd_, name.c_str(), &leaf, AT_SYMLINK_NOFOLLOW) != 0) {
+      const int error = errno;
+      if (missingPathError(error)) return Napi::Boolean::New(env, false);
+      return throwError(env, errnoCode(error), "store leaf stat failed");
+    }
     if (S_ISLNK(leaf.st_mode) ||
         static_cast<uint64_t>(leaf.st_dev) != expectedFile.dev ||
         static_cast<uint64_t>(leaf.st_ino) != expectedFile.ino)
@@ -281,7 +324,11 @@ class DirectoryHandle : public Napi::ObjectWrap<DirectoryHandle> {
         FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr,
         OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS | FILE_FLAG_OPEN_REPARSE_POINT,
         nullptr);
-    if (current == INVALID_HANDLE_VALUE) return Napi::Boolean::New(env, false);
+    if (current == INVALID_HANDLE_VALUE) {
+      const DWORD error = GetLastError();
+      if (missingPathError(error)) return Napi::Boolean::New(env, false);
+      return throwError(env, winCode(error), "store parent stat failed");
+    }
     Identity currentParent{0, 0};
     const bool parentOkay = !isReparse(current) && fileIdentity(current, &currentParent) &&
                             currentParent.dev == actual_.dev &&
@@ -309,7 +356,9 @@ class DirectoryHandle : public Napi::ObjectWrap<DirectoryHandle> {
             FILE_SYNCHRONOUS_IO_NONALERT,
         nullptr, 0);
     if (status < 0) {
-      SetLastError(ntError(status));
+      const DWORD error = ntError(status);
+      if (missingPathError(error)) return Napi::Boolean::New(env, false);
+      SetLastError(error);
       return throwLastError(env, "store relative open failed");
     }
     Identity currentFile{0, 0};
@@ -344,6 +393,13 @@ Napi::Value openDirectory(const Napi::CallbackInfo& info) {
   try {
     return DirectoryHandle::NewInstance(env, info[0].As<Napi::String>().Utf8Value(), expected);
   } catch (const Napi::Error& error) {
+    const Napi::Value code = error.Value().Get("code");
+    if (code.IsString()) {
+      const std::string value = code.As<Napi::String>().Utf8Value();
+      if (value == "ESTALE" || value == "ENOENT" || value == "ENOTDIR" ||
+          value == "ELOOP")
+        return env.Null();
+    }
     error.ThrowAsJavaScriptException();
     return env.Null();
   }

@@ -8,7 +8,11 @@ interface NativeDirectoryHandle {
 }
 
 interface NativeCleanupModule {
-  openDirectory(path: string, dev: bigint, ino: bigint): NativeDirectoryHandle;
+  openDirectory(
+    path: string,
+    dev: bigint,
+    ino: bigint,
+  ): NativeDirectoryHandle | null;
 }
 
 let loaded: NativeCleanupModule | undefined;
@@ -22,7 +26,9 @@ function binaryPath(): string {
   );
   const candidates = [
     resolve(process.cwd(), relative),
-    typeof __dirname === "string" ? resolve(__dirname, "..", relative) : "",
+    typeof __dirname === "string"
+      ? resolve(__dirname, "..", "..", relative)
+      : "",
   ].filter((candidate) => candidate.length > 0);
   const candidate = candidates.find((path) => existsSync(path));
   if (!candidate) throw new Error("store.nativeCleanupUnavailable");
@@ -42,6 +48,7 @@ export async function openDirectoryHandle(
   identity: StoreIdentity,
 ): Promise<StoreDirectoryHandle | null> {
   const handle = nativeModule().openDirectory(path, identity.dev, identity.ino);
+  if (!handle) return null;
   return {
     unlink: async (name, fileIdentity) =>
       handle.unlink(name, fileIdentity.dev, fileIdentity.ino),
