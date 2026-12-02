@@ -1,4 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
+import {
+  bootstrap,
+  document as diffDocument,
+} from "../fixtures/integration/bootstrap";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -10,7 +14,7 @@ it("renders the actual app entry and retries a failed host connection", async ()
   document.body.innerHTML = '<div id="root"></div>';
   let attempts = 0;
   vi.stubGlobal("acquireVsCodeApi", () => ({
-    postMessage: (message: { requestId: string }) => {
+    postMessage: (message: { requestId: string; type: string }) => {
       const ok = ++attempts > 1;
       queueMicrotask(() =>
         window.dispatchEvent(
@@ -20,8 +24,21 @@ it("renders the actual app entry and retries a failed host connection", async ()
               type: "response",
               requestId: message.requestId,
               result: ok
-                ? { ok: true, value: { capabilities: [] } }
-                : { ok: false, error: { code: "ioFailure" } },
+                ? {
+                    ok: true,
+                    value:
+                      message.type === "bootstrap"
+                        ? bootstrap()
+                        : diffDocument(),
+                  }
+                : {
+                    ok: false,
+                    error: {
+                      code: "ioFailure",
+                      messageKey: "git.unavailable",
+                      retryable: true,
+                    },
+                  },
             },
           }),
         ),
@@ -30,19 +47,15 @@ it("renders the actual app entry and retries a failed host connection", async ()
   }));
   await import("../../src/webview-svelte/main");
   await expect
-    .poll(() => document.querySelector('[role="status"]')?.textContent?.trim())
+    .poll(() => document.querySelector('[role="alert"]')?.textContent?.trim())
     .toMatch(/^Could not connect to the review workspace\./);
   const retry = document.querySelector("button");
   expect(retry).not.toBeNull();
   retry?.click();
+  await expect.poll(() => document.querySelector('[role="alert"]')).toBeNull();
   await expect
-    .poll(() => document.querySelector('[role="status"]')?.textContent?.trim())
-    .toBe("Review workspace connected.");
-  expect(document.querySelector("main")?.getAttribute("aria-busy")).toBe(
-    "false",
-  );
-  expect(document.body.textContent).toContain(
-    "Diff and comment tools are being integrated",
-  );
-  expect(attempts).toBe(2);
+    .poll(() => document.querySelector("main")?.getAttribute("aria-busy"))
+    .toBe("false");
+  expect(document.querySelector("h1")?.textContent).toBe("SelfReview");
+  expect(attempts).toBe(3);
 });
