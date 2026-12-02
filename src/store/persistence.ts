@@ -8,10 +8,25 @@ import { parseReviewDocument } from "./schema";
 import { canonicalJson, fingerprint, isUuid } from "./operations/canonical";
 
 /** Filesystem effects used by the repository-scoped persistence boundary. */
+export interface StoreIdentity {
+  readonly dev: bigint;
+  readonly ino: bigint;
+}
+
+export interface StoreDirectoryHandle {
+  unlink(name: string, identity: StoreIdentity): Promise<boolean>;
+  close(): Promise<void>;
+}
+
 export type StoreFileSystem = Pick<
   typeof fs,
   "open" | "mkdir" | "rename" | "unlink" | "lstat"
->;
+> & {
+  readonly openDirectoryHandle?: (
+    path: string,
+    identity: StoreIdentity,
+  ) => Promise<StoreDirectoryHandle | null>;
+};
 
 const MAX_BYTES = 16 * 1024 * 1024;
 const nativeErrorCodes = new Set(

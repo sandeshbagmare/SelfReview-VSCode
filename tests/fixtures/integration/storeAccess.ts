@@ -1,6 +1,7 @@
 import * as fs from "node:fs/promises";
-import { join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import type { StoreFileSystem } from "../../../src/store/persistence";
+import { openDirectoryHandle } from "../../../src/store/nativeCleanup";
 
 export interface NativeEffect {
   readonly method: string;
@@ -110,6 +111,18 @@ export function nativeBoundary(
         });
       },
     }),
+    openDirectoryHandle: async (path, identity) => {
+      const directory = await openDirectoryHandle(path, identity);
+      if (!directory) return null;
+      return {
+        unlink: async (name, fileIdentity) =>
+          run(
+            { method: "unlink", path: join(dirname(path), basename(name)) },
+            () => directory.unlink(name, fileIdentity),
+          ),
+        close: directory.close,
+      };
+    },
   };
   return {
     filesystem,

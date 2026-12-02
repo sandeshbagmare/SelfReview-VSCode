@@ -87,7 +87,8 @@
     "test:ui": "npm run build && node tests/ui/run.mjs",
     "check:graph": "node scripts/check-source-graph.js",
     "test:ui:options": "node --test tests/ui/options.test.mjs",
-    "test:ui:helpers": "node --test tests/ui/*.test.mjs"
+    "test:ui:helpers": "node --test tests/ui/*.test.mjs",
+    "build:native": "node scripts/build-store-cleanup.mjs"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "7.3.1",
@@ -103,6 +104,8 @@
     "esbuild-svelte": "0.9.5",
     "eslint": "10.16.0",
     "istanbul-lib-coverage": "3.2.2",
+    "node-addon-api": "8.9.2",
+    "node-gyp": "13.1.0",
     "playwright": "1.65.1",
     "prettier": "3.10.1",
     "prettier-plugin-svelte": "4.2.0",

@@ -30,6 +30,8 @@ jobs:
           cache: npm
       - run: npm install --global npm@11.20.0
       - run: npm ci --no-fund
+      - name: Build native storage guard
+        run: npm run build:native
       - name: Install test browser
         run: npx --no-install playwright install --with-deps chromium
       - name: Exact Linux coverage sandbox and policy evidence

@@ -3,6 +3,8 @@ node_modules
 .vscode-test
 .selfreview
 src
+native/store-cleanup
+!native/prebuilds/**
 esbuild.js
 tsconfig*.json
 .vscode
