@@ -1,12 +1,12 @@
 # SelfReview 1.0.0
 
-Status: Phase 0 harness implementation, 2026-11-29. Planning/recovery drafts are retained separately from canonical source and task worktrees. Independent source audit and real VS Code launch feasibility now exist; no product feature or release is verified. See STATUS.md and docs/reports/resume-20261129.md.
+Status: Focused-core implementation, 2026-12-02. Foundation and shared contracts are integrated. Git scopes, diff rendering, comment storage and current UI composition have candidate evidence but remain subject to applicable review, test and integration gates. No product feature or release is verified. The owner-approved 1.0.0 scope is recorded in [T-026 owner scope decision](docs/reports/T-026-owner-scope-decision-20261202.md); see STATUS.md and the execution ledger for current evidence and blockers.
 
 ## Product
 
-SelfReview brings a pull request review into VS Code before changes are pushed. Authors inspect their changes, discuss severity-tagged findings, stage code and hand structured review context to external tools. It provides the review surface, portable exports and a file-and-command bridge. It does not bundle model providers, model credentials or remote inference.
+SelfReview 1.0.0 is a focused local code-review workflow in VS Code: inspect current Git changes in split or unified diff, browse changed files, select a changed line, and add/read an inline comment that persists locally across reloads. This release does not promise every planned review, staging, remote, export, bridge, or viewer capability. It does not bundle model providers, model credentials or remote inference.
 
-The visual target is GitHub's Files changed diff, with Bitbucket's sidebar and severity treatment. The reference layout and interactions in the owner's master brief are requirements. Real screenshots, recorded interactions and owner-approved visual baselines are release evidence; design mockups are not evidence.
+The visual target for the included diff/comment flows is GitHub's Files changed diff, with Bitbucket's sidebar treatment. Real screenshots and recorded interactions from the running candidate are required evidence; design mockups are not evidence. Per the owner's 2026-12-02 decision, separate owner visual-baseline approval is not a release gate.
 
 ## Scope and decisions
 
@@ -17,12 +17,13 @@ The visual target is GitHub's Files changed diff, with Bitbucket's sidebar and s
 | Licence | Preserve existing MIT licence | Owner default; public repository identifies MIT |
 | Webview | Svelte and strict TypeScript | Owner default |
 | Git | Injected GitService, simple-git adapter unless a verified source audit identifies a concrete reason to replace it | Existing public source uses simple-git; preserve a small dependency surface |
-| Remotes | GitHub and Bitbucket in full; GitLab adapter planned with its completion tracked explicitly | Owner default; no feature is deferred without owner approval |
-| Browser viewer | Local loopback only; authenticated owner view and separate read-only share capability | Owner default and security requirements |
+| Remotes | No new remote-provider capability is required for the focused 1.0.0 slice | Owner decision, 2026-12-02; advanced items are post-1.0 |
+| Browser viewer | Not required for 1.0.0; if added later it remains loopback-only and read-only sharing is separately protected | Owner decision, 2026-12-02; security requirements remain |
 | Telemetry | No collection or telemetry transport | Owner default |
 | Build tooling | npm with a committed package-lock; Node 24 LTS for development and CI | Architect selection, exact versions to be pinned from verified registries |
 | Runtime floor | Retain VS Code 1.90.0 provisionally | Public source manifest; minimum and latest stable must both pass before release |
 | Storage | Validated schema version 2 at .selfreview/review.json; non-destructive migration from legacy comments.json | Architect selection |
+| 1.0.0 feature scope | Current review core plus working single-line inline comments; no 70-feature completion quota | Owner decision, 2026-12-02; see scope decision record |
 
 No marketplace, Open VSX or GitHub publishing credentials are requested during planning. Release credentials must remain outside files, logs, screenshots and commit history.
 
@@ -36,30 +37,28 @@ Repository boundaries are worktree-specific, including the index and review stat
 
 ## Delivery sequence
 
-1. Phase 0: obtain and verify the source checkout; inventory existing data and interfaces; build strict scaffolding, validation, migrations and deterministic test harnesses.
-2. Phase 1: deliver an actual working slice for split/unified diff, file tree, line comments, severity, replies, edit/delete/undo, resolve/reopen and scope detection/selection.
-3. Phase 2: complete context expansion, highlighting, navigation, images, virtualization, advanced comments, staging and commit operations.
-4. Phase 3: add remote descriptions, all exports, editable prompt templates, bridge ingestion and validated command automation.
-5. Phase 4: complete theming, browser/static views, animations, onboarding, settings, localization and accessibility.
-6. Phase 5: run the full fix-and-retest loop, including real VS Code, browser, performance, security, accessibility and three operating systems.
-7. Phase 6: package the final VSIX, install it into a clean profile, obtain required approvals and credentials, publish, then verify installed distributions.
+1. Phase 0: verify the source/toolchain and contracts; build strict validation and deterministic test harnesses.
+2. Phase 1: finish the current review core and basic single-line inline-comment flow: create, display, persist and reload.
+3. Phase 2: freeze the feature scope; fix correctness, performance, security, accessibility and usability defects without adding product capabilities.
+4. Phase 3: run the full applicable tests and six-cell platform/editor matrix, capture real-product evidence, package once, install in a clean profile, and publish/verify the identical artifact.
+5. Post-1.0: implement the remaining FEATURES.md roadmap only after a separate owner decision.
 
-All seventy requested features remain in FEATURES.md. The manager owns FEATURES.md, TASKS.md and STATUS.md. Slots own disjoint implementation paths and one branch per task. A separate tester signs off only with evidence; a merged implementation without live evidence is not Verified.
+All 70 requests remain tracked in FEATURES.md, but completing all 70 is not a 1.0.0 gate. Only the owner-approved focused scope requires release sign-off; the remaining backlog is explicitly post-1.0. The manager owns FEATURES.md, TASKS.md and STATUS.md. Slots own disjoint implementation paths. A separate tester signs off only with evidence; a merged implementation without live evidence is not Verified.
 
 ## Definition of release readiness
 
 - At least 85% overall line coverage and 95% for diff, staging and export modules, without reducing thresholds or skipping failing tests.
-- Official extension-host integration tests and real VS Code and browser UI recordings, using deterministic throwaway repositories.
+- Official extension-host integration tests and real VS Code UI recordings for the included review/comment flows, using deterministic throwaway repositories. Run browser checks only if a browser viewer ships.
 - Stable/minimum VS Code across Windows, macOS and Linux; no open blocker or major bugs.
-- A 5,000-line file and 300-file review open within two seconds; scrolling budget measured on documented reference hardware.
-- Theme, contrast, keyboard, screen-reader and reduced-motion checks; owner approval of screenshot equivalence and all visual baselines.
-- Audited dependencies, restrictive CSP, hostile-content tests, path checks and loopback-server isolation.
-- Real, regenerated screenshots and short recordings in documentation and marketplace assets.
-- STATUS.md records Go only after the full checklist is satisfied. Current decision is No-go.
+- Measure performance for the supported current review flow. Preserve the existing 5,000-line/300-file and scroll budgets before claiming those larger workloads; they do not authorize adding virtualization or other new features to 1.0.0.
+- Security, keyboard, contrast, screen-reader and reduced-motion checks for shipped flows. Real visual evidence is required, but owner approval of screenshot equivalence/baselines is not a separate gate.
+- Audited dependencies, restrictive CSP, hostile-content tests and path checks; loopback-server isolation applies only if a browser viewer ships.
+- Real, regenerated screenshots of the included product flows in documentation/listing assets; do not show deferred features as shipped.
+- STATUS.md records Go only after the applicable checklist and exact-package gates pass. Current decision remains No-go.
 
 ## Source provenance and known unknowns
 
-Read-only public-source inspection on 2026-11-29 found package version 0.1.3, a React webview, esbuild, simple-git and a version-1 comments file. The recovered original source is now pinned at upstream main commit `2c0e2e369dfc0bc9d78abd0359483c34f8631165`, with its eight-commit history preserved. Original lockfile installation and production compile passed, but its strict typecheck failed with 29 diagnostics and the dependency audit reported 16 vulnerabilities. The strict foundation and reviewed boundary fixes are integrated after exact-commit two-version UI smoke; T-002 is implementing reproducible harnesses.
+Read-only public-source inspection on 2026-11-29 found package version 0.1.3, a React webview, esbuild, simple-git and a version-1 comments file. The recovered original source is now pinned at upstream main commit `2c0e2e369dfc0bc9d78abd0359483c34f8631165`, with its eight-commit history preserved. Original lockfile installation and production compile passed, but its strict typecheck failed with 29 diagnostics and the dependency audit reported 16 vulnerabilities. The strict foundation and reviewed boundary fixes are integrated after exact-commit two-version UI smoke. T-002 is **Verified for test-harness scope only**; see [the current status record and exact six-cell run](docs/reports/T-002-harness-status-20261202.md). This is not product-feature or release acceptance.
 
 Inspected sources:
 
@@ -73,4 +72,4 @@ Inspected sources:
 
 The public source has provider SDKs and credential commands that must be removed, an incorrect repository URL in the manifest, a naive diff parser, a storage load race and silent corruption handling. These observations guide the source audit; they are not a substitute for reproducing findings against the pinned checkout.
 
-Unresolved implementation gates: current marketplace publisher spelling, full-feature minimum/latest VS Code runtime compatibility, syntax-token fidelity, cross-process file races, split-index behavior, actual UI reference comparison and cross-platform test machines. Installed VS Code1.148.0 launch and actual Svelte webview rendering are proven feasible with sandbox unchanged; these are not feature or compatibility sign-offs.
+Unresolved implementation gates: verify the existing publisher identity before release writes; pass minimum/latest VS Code compatibility for the focused scope; prove safe inline-comment anchor/persistence behavior; finish current real UI, performance, accessibility and six-cell cross-platform evidence; and bind the clean-profile package to its source commit. Advanced syntax-token fidelity and unsupported Git scopes remain post-1.0 unless they are needed by the included workflow. Installed VS Code1.148.0 launch and actual Svelte webview rendering are feasibility evidence, not current feature or compatibility sign-offs.

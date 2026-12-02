@@ -1,10 +1,10 @@
 # TESTING
 
-This is the test contract for SelfReview 1.0.0, not a record of completed feature verification. Original source acquisition and installed/minimum VS Code launch feasibility are recorded in STATUS.md and docs/reports. Foundation candidate 7c5ed38 has a fresh Node24 build/check/unit/audit pass; independent code review and final two-version product UI checks remain pending. Coverage, integration harness, all-feature regression and release gates remain required.
+This is the test contract for SelfReview 1.0.0, not a record of completed product-feature verification. Foundation and T-002 harness are verified only within their task scopes; see [STATUS.md](STATUS.md) and the [T-002 status record](docs/reports/T-002-harness-status-20261202.md). The owner-approved product scope is the current changed-file review plus basic single-line comment create/show/persist/reload. The 70-item roadmap is not a release-count gate. Current-scope behavior, full existing test suite, applicable coverage, security, accessibility, performance and platform gates remain required.
 
 ## Ownership and evidence
 
-Slot 10 owns unit and extension-host integration verification. Slot 11 owns real VS Code/browser UI verification and visual comparisons. Feature owners implement fixes; testers file findings and never patch feature implementation. A second slot reviews each change before testing. The manager alone updates `FEATURES.md`, `TASKS.md` and `STATUS.md` from the evidence.
+Slot 10 owns unit and extension-host integration verification. Slot 11 owns real VS Code UI verification and visual comparisons; browser UI tests apply only if a browser viewer ships. Feature owners implement fixes; testers file findings and never patch feature implementation. A second slot reviews each change before testing. The manager alone updates `FEATURES.md`, `TASKS.md` and `STATUS.md` from the evidence.
 
 The lifecycle is Backlog → In progress → In review → In test → Verified → Done. A passing unit suite alone cannot authorize Verified. Done additionally requires merge to main. Existing README claims, source inspection and browser-only tests are not extension-host or live VS Code evidence.
 
@@ -18,11 +18,11 @@ Every run records the exact commit, clean/dirty state, command, exit code, test 
 | `tests/fixtures/` | Neutral source text, recorded remote responses, legacy review data and hostile-input examples |
 | `tests/integration/` | Official extension-host runner, temporary Git repositories, command dispatch, storage and server lifecycle |
 | `tests/ui/` | Playwright Electron and browser flows, accessibility, screenshot comparison and performance probes |
-| `tests/ui/baselines/` | Owner-approved reference images separated by target, theme, viewport and platform |
+| `tests/ui/baselines/` | Real-product reference captures separated by target, theme, viewport and platform; no owner approval gate |
 | `tests/ui/artifacts/` | Videos, per-step screenshots, trace, console output, reports and visual differences |
 | `docs/testing/` | Procedures, tooling evidence and reproducible test notes |
 
-The build owner must expose these npm scripts with the following contracts. They are planned interfaces and do not yet exist in this draft directory.
+The current manifest already exposes the scripts below that are implemented. Script presence is not evidence that a gate passed. `test:performance`, `test:accessibility`, `test:security`, `docs:images` and `release:check` do not currently exist as npm scripts; those gates still require documented, reproducible commands/evidence before release and must not be marked passed by their absence.
 
 | Script | Required result |
 | --- | --- |
@@ -34,13 +34,15 @@ The build owner must expose these npm scripts with the following contracts. They
 | `npm run test:unit` | Deterministic Vitest suite |
 | `npm run test:coverage` | Unit coverage plus enforced overall and module budgets |
 | `npm run test:integration` | Official VS Code extension-host tests in isolated profiles |
-| `npm run test:ui` | Real VS Code Electron and local browser viewer flows with artifacts |
-| `npm run test:performance` | Defined large-review latency and scrolling budgets |
+| `npm run test:ui` | Real VS Code Electron flows with artifacts; browser only if shipped |
+| `npm run test:performance` | Current-flow performance; large-workload budgets only when support is claimed |
 | `npm run test:accessibility` | axe, keyboard, contrast and recorded manual screen reader checks |
 | `npm run check:bundle` | Measured webview size against the budget fixed in the architecture decision |
 | `npm run test:security` | CSP, transport, path, injection and unexpected network-access checks |
-| `npm run docs:images` | Regenerate approved documentation images and short demos from real UI recordings |
+| `npm run docs:images` | Regenerate verified documentation images from real UI recordings |
 | `npm run package` | Produce a VSIX containing only release assets |
+
+The command inventory includes post-1.0 areas for future use. For 1.0.0, exercise product flows only within the owner-approved scope; do not require deferred UI capabilities. The full existing unit/integration suite and applicable quality gates still run without skipped tests or weakened assertions.
 
 Use `npm.cmd` for these commands in Windows PowerShell because this machine blocks the `npm.ps1` shim. This is an invocation choice, not a change to system execution policy. The build toolchain targets Node 24; host code must remain compatible with the minimum VS Code runtime. The observed local Node 26 installation is not evidence for the pinned build toolchain.
 
@@ -61,7 +63,7 @@ Coverage requires **at least 85% overall lines** and **at least 95% lines indivi
 | `src/theme/**` | All six themes resolve all tokens; custom token allowlist and color validation; import/export round trip; invalid/prototype keys; reduced motion setting plus OS preference; localization fallback; invalid setting values |
 | Remote/description logic | Provider URL parsing; encoded owner/repo/PR identifiers; Markdown preservation; no token in URL/logs; common three-way merge cases; local-only edits; remote-only edits; both edited same section; stale remote version; pagination; rate-limit/offline/auth failure mapped to actionable typed errors |
 
-For each fixed product bug, first capture its exact failing behavior in a regression test, demonstrate the failure against the affected revision, then run the same test and covering suite after the owner fixes it. Keep both commands/results in the finding record.
+The detailed unit cases above also serve post-1.0 task planning. The full suite must pass, but a release sign-off must not claim or require deferred product flows. For each fixed product bug, first capture its exact failing behavior in a regression test, demonstrate the failure against the affected revision, then run the same test and covering suite after the owner fixes it. Keep both commands/results in the finding record.
 
 ## Layer 2: extension-host integration tests
 
@@ -78,7 +80,7 @@ Each fixture lives in a newly created temp directory and uses local Git configur
 | Empty commit and merge commit | Commit list metadata/counts correct; per-commit comparison follows the documented first-parent policy; empty diff has a designed empty state |
 | Binary and image | Safe placeholder/content transport; image before/after correct; no binary text parsing or memory runaway |
 | CRLF, no final newline, Unicode/spaces/quoted paths | Byte-correct staging and unstage; no extra line ending conversion; path selection and open-file commands target the intended file |
-| 5,000-line file and 300 changed files | Fixture creation is deterministic; load metrics and lazy/virtualized behavior have artifacts; final budgets are checked in Layer 4 |
+| 5,000-line file and 300 changed files (if support is claimed) | Deterministic fixture; record open/scroll measurements and lazy/virtualized behavior. This large-workload case is not a 1.0 gate when the release makes no such support claim. |
 | Separate staged and working edits to one file | Working=index→worktree and staged=HEAD/empty-tree→index; switching scope does not merge them accidentally |
 | Commit, range and branch-vs-base | Explicit endpoints and merge-base semantics match expected file/hunk lists; unknown/deleted refs and detached HEAD fail clearly |
 | Hunk discard | Confirmation cancel leaves bytes untouched; confirmed discard removes only the selected current hunk; concurrent edit refuses stale mutation |
@@ -87,56 +89,58 @@ Each fixture lives in a newly created temp directory and uses local Git configur
 | Multi-root and worktree | Each review/index/store belongs to its selected repository; nested/submodule roots follow the documented selection policy; worktree branches and metadata are not confused |
 | Store recovery and bridge | Reload persists all threads; watcher ingestion refreshes the view exactly once; corrupt/future/truncated data remains on disk; read-only filesystem gives a repairable message |
 | Command validation | Agent list/reply/resolve/stage commands validate session, revision, anchors and authorization; untrusted workspace/data cannot silently stage or rewrite history |
-| Local viewer lifecycle | Loopback bind/port selection; valid token bootstrap; missing/wrong token rejection; host/origin/path traversal checks; read-only transport rejects all writes; extension shutdown closes server |
+| Local viewer lifecycle (if shipped) | Loopback bind/port selection; valid token bootstrap; missing/wrong token rejection; host/origin/path traversal checks; read-only transport rejects all writes; extension shutdown closes server |
 
-Remote adapters use recorded **fake credential** fixtures plus a loopback mock server, never live user accounts. Test GitHub, Bitbucket and GitLab success/error/pagination envelopes, PR metadata, description load/update, optimistic conflict detection, expired token, 403/rate limit, 404, malformed response, timeout/offline and retry boundaries. VS Code authentication and SecretStorage are faked at their interfaces; never persist a real token in test files, reports, process arguments or screenshots. One optional manual provider smoke test supplements these tests; it cannot replace the required fixture tests.
+This table is a reusable test inventory, not a promise that each listed feature ships in 1.0.0. The release UI sign-off covers the current changed-file review and basic single-line comment loop. No deferred product flow is required for acceptance; the full existing automated suite must still run and pass.
+
+Remote-adapter cases above are post-1.0 unless a provider capability is included in the candidate. If any external integration ships, use fake credentials and a loopback mock server, never live user accounts; test its supported success/error/offline boundaries and never persist real tokens in files, reports, arguments or screenshots.
 
 ## Layer 3: real UI tests
 
-Playwright Electron drives a real VS Code window started with the development extension or packaged VSIX and an isolated profile. Browser Playwright drives the same built Svelte UI through the loopback viewer. Browser tests cannot stand in for the real VS Code run. Use fixed fixture content, window dimensions, locale and deterministic display times. Wait on visible/semantic state and acknowledged messages, not arbitrary sleeps. Every flow records video and takes a screenshot at **every step** under `tests/ui/artifacts`.
+Playwright Electron drives a real VS Code window started with the development extension or packaged VSIX and an isolated profile. Browser Playwright applies only if a loopback viewer is included; it cannot stand in for the real VS Code run. Use fixed fixture content, window dimensions, locale and deterministic display times. Wait on visible/semantic state and acknowledged messages, not arbitrary sleeps. Every required 1.0 UI flow records video and screenshots at each step under `tests/ui/artifacts`.
 
 | Flow | Required observations and external assertions |
 | --- | --- |
-| UI-01 Onboarding | Clean profile, every walkthrough step, sample review distinct from real review, finish and reopen; first-run persistence correct |
-| UI-02 Open review | Working scope shows file tree, status/counts, branch chip, summary strip and split diff; responsive fallback below 900 px; staged/commit/range/branch scopes select correctly |
-| UI-03 Compose comment | Hover gutter plus, single line and dragged range, Markdown write/preview, severity/category, empty submit disabled, cancel/dirty-discard confirmation, Ctrl/Cmd+Enter save |
-| UI-04 Thread lifecycle | Reply, edit, edited label, delete and undo, resolve animation/collapse and reopen; focus restored and revision persisted after restart |
-| UI-05 Staging | Stage/unstage file, hunk and selected lines; verify index/worktree bytes with Git after each action; discard cancel and confirm |
-| UI-06 History | Commit counter/list/per-commit diff/step; amend and earlier reword in fixture; push banner and local bare remote hash/message agree; stale lease fails visibly |
-| UI-07 Description | Edit/preview/template; pull/push against mock provider; sync chips and PR metadata; remote concurrent edit opens merge UI; user-selected resolution persists |
-| UI-08 Exports | Every format with and without prompt bundle, filters and overrides; open actual emitted output; JSON/XML parsed and HTML rendered safely; clipboard text matches selected scope |
-| UI-09 Bridge | Write an external reply and resolution to the fixture review file; UI updates with Agent reply badge; stale/malformed changes produce safe feedback without losing comments |
-| UI-10 Themes | All six built-ins, custom token editor, JSON import/export, reduced motion on/off plus OS preference; invalid theme gets a clear error |
-| UI-11 Full and browser views | Full review tab, copyable token-protected local link, browser read-only share, unauthorized link rejected, static HTML opens offline without the server |
-| UI-12 Keyboard and accessibility | Complete review → severity comment → export using keyboard only; shortcut sheet, navigation, focus order/traps, labels, screen reader announcement and escape behaviors |
+| UI-01 First open | Clean profile opens the real review panel without data loss; empty/error states are actionable |
+| UI-02 Open review (1.0 required) | Current Git changes render in split/unified diff and changed-file tree; line selection identifies the intended changed line |
+| UI-03 Single-line comment (1.0 required) | Add one comment to the selected changed line; see the attached comment; reload/reopen and verify it persists |
+| UI-04 Thread lifecycle (post-1.0) | Replies, edit/delete/undo and resolve/reopen behavior |
+| UI-05 Staging (post-1.0) | Stage/unstage file, hunk and selected lines; discard cancel/confirm |
+| UI-06 History (post-1.0) | Commit navigation, amend/reword and guarded push |
+| UI-07 Remote description (post-1.0) | Provider sync and conflict handling |
+| UI-08 Exports (post-1.0) | Format/filter outputs and clipboard behavior |
+| UI-09 Bridge (post-1.0) | Watched-file ingestion and validated external operations |
+| UI-10 Themes (post-1.0) | Theme selection and custom-token flows |
+| UI-11 Full/browser/static views (post-1.0) | Additional viewers and offline HTML export |
+| UI-12 Keyboard and accessibility (1.0 core only) | Complete current review and single-line comment flow by keyboard; verify focus, labels, screen-reader announcements and escape behavior |
 
-The remaining diff/comment interactions have focused UI cases: file/folder collapse and compressed paths; file search; resizable persisted sidebar; viewed progress and collapse; active-file synchronization on scroll; line selection; split/unified and synchronized horizontal scroll; wrap/ignore whitespace; word highlighting; context expand up/down/all; next/previous change and comment; image comparison; general/file comments; all filters/groupings; counts and activity timeline; suggested block preview/apply with confirmation and stale-code protection; loading, empty, offline and error/retry states.
+Additional interactions listed in the roadmap (search, collapse, staged/commit scopes, syntax and word highlighting, context/navigation, images, range/file comments, filters/activity, suggested changes and browser/static viewers) are post-1.0. The current 1.0 UI must cover line selection, split/unified diff, the single-line comment lifecycle, loading/empty/error states and safe reload/reopen behavior.
 
-Use a stable artifact convention: `tests/ui/artifacts/<run-id>/<os>/<vscode-version>/<target>/<flow>/<step>.png`, with neighboring video, trace and result JSON. Store platform-separated baselines to avoid font-rendering noise. Run at least 1440×900 and 1024×768 desktop windows plus a 768×900 responsive view, across all six themes where layout/colors matter. The owner reviews any baseline addition/change and the small explicit pixel tolerance. An automated baseline update is never automatic approval.
+Use a stable artifact convention: `tests/ui/artifacts/<run-id>/<os>/<vscode-version>/<target>/<flow>/<step>.png`, with neighboring video, trace and result JSON. Store platform-separated references to reduce font-rendering noise. Exercise supported desktop sizes and a responsive view where applicable. Reviewers inspect actual artifacts and report visible defects; owner visual-baseline approval is not a release gate. An automated baseline update alone is not evidence of correct behavior.
 
-Slot 11 captures real GitHub and Bitbucket reference screens in light/dark, assembles side-by-side comparison evidence, and files visible differences in layout, spacing, colors, icons and interaction. Human agreement that the review view is visually equivalent apart from branding is a required gate. Do not substitute mockups, scraped markup or generated images. A beginner unfamiliar with the extension must complete review, severity comment and export in under five minutes using only onboarding; record elapsed time and difficulties without identifying that person.
+Slot 11 captures real reference screens and the running VS Code product, compares relevant layout/interaction and files visible defects. Do not substitute mockups, scraped markup or generated images; no owner visual-equivalence approval is required. A beginner unfamiliar with the extension must complete the current review and single-line comment/reload flow in under five minutes without a walkthrough; the required human check must be performed and recorded without identifying that person.
 
-Only approved screenshots from the real extension populate `docs/images` and `media`. Regenerate hero light/dark, sidebar, threads/composer, commits/editor, overview/sync, export dialog, bridge reply, themes/gallery, full/browser and onboarding images through `docs:images`. Trim actual recorded flows into <10-second demos for comment, resolve, hunk staging, export and theme switch. Use neutral fixture content, consistent framing and alt text. The release engineer verifies freshness against the tested commit.
+Only verified screenshots from the real extension populate `docs/images` and `media`. For 1.0.0, capture the scoped diff and single-line comment flow only; do not create media implying post-1.0 capabilities. Use neutral fixture content, consistent framing and alt text. The release engineer verifies freshness against the tested commit.
 
 ## Layer 4: quality checks
 
 ### Performance
 
-Run the 5,000-line file and 300-file review fixtures in both VS Code and the browser viewer, including a combined stress fixture. Measure from review-open invocation to usable file tree and first diff viewport; the gate is **under two seconds**. Record cold and warm runs separately, machine/display details, bundle size and render/host timings. Keep the full measurements; do not average away an over-budget run. Scroll the large diff and list with frame timing/tracing at a 60 Hz display target; the target is **60 frames per second**, with missed-frame evidence and the tested scroll path. Timing from a headless environment without usable frame metrics cannot sign off the manual scrolling gate. Verify lazy content loading, bounded DOM rows and memory behavior without exposing test-only shortcuts in the shipped UI.
+Measure launch, file-tree rendering, first diff and comment persistence for the supported 1.0 flow on documented hardware; do not hide cold/warm results or average away a failed run. The 5,000-line/300-file two-second and 60-fps budgets are required only if the release claims those large workloads are supported. If such support is not claimed, these large-workload figures are not a 1.0 release gate and no virtualization feature is required. Any pre-existing automated test still runs as part of the full suite and must not be skipped or weakened.
 
 ### Accessibility
 
-Run axe on every main screen, composer/modal and all six themes in real webview/browser contexts. Manually check keyboard-only operation, focus order/return, semantic labels, live announcements, high contrast, 200% zoom and reduced motion (including Svelte/JavaScript animations). Measure theme contrast for normal text, metadata, buttons, severity/status badges, gutters and focused controls. Check the platform's screen reader on Windows, macOS and Linux and record which reader/version and flows were used. Automated axe passing is not manual screen reader evidence.
+Run axe on every 1.0 screen/state in the real webview. Manually check keyboard-only operation, focus order/return, semantic labels, live announcements, high contrast, 200% zoom and reduced motion for shipped interactions. Check the platform's screen reader on Windows, macOS and Linux and record which reader/version and current-scope flows were used. Automated axe passing is not manual screen reader evidence. Deferred themes/viewers are not required.
 
 ### Security and privacy
 
 Audit the exact locked production and development dependency graph and licenses; report advisory ID, affected version, applicability and disposition. Offline absence of advisory data is pending, not a clean audit. Check packaged contents for credentials, unintended files, debug logging and forbidden provider SDK/key commands. Verify no telemetry collection and no unrequested outbound requests.
 
-Test strict webview CSP/nonces, locally bundled code only, escaped Markdown/HTML/bridge text, suggested-change validation, bounded message/session parsing, workspace trust gates, symlink/path traversal protection, loopback-only listener, random token validation, Host/Origin rejection and read-only endpoints. Malicious input examples must remain inert text. Include URL-encoded/double-encoded traversal, mixed Windows separators, absolute/UNC paths, symlink escapes, poisoned file names, command-option-looking Git paths, HTML/script/Markdown links and CSV formulas. Verify tokens are used only through approved remote authentication storage and never logged or included in artifacts.
+Test security for every shipped boundary: strict webview CSP/nonces, locally bundled code, untrusted diff/comment rendering, bounded message/session parsing, workspace trust, storage paths and data-preserving error behavior. Browser token/Host/Origin/read-only, bridge injection, suggested changes, remote authentication and CSV formula checks apply only if those capabilities ship. Malicious inputs must remain inert; never log or include secrets in artifacts.
 
 ### Compatibility and resilience
 
-Retain minimum VS Code **1.90.0** unless the owner approves an identifier/scope-affecting change; test it and the latest stable version on Windows, macOS and Linux. Build with pinned Node 24, avoiding host APIs unavailable in the minimum VS Code runtime. Test every failure state: missing Git executable, no repository, no remote, empty repo, offline provider, expired token, read-only workspace, corrupted/truncated/future review file, interrupted save, concurrent external edit and a closed/reloaded webview. Each must preserve user data and show a likely cause plus a working retry/fix action.
+Retain minimum VS Code **1.90.0**; test it and latest stable on Windows, macOS and Linux. Build with pinned Node 24, avoiding host APIs unavailable in the minimum runtime. Test current-scope failure states: missing Git, no repository, empty repository, untrusted/read-only workspace, corrupt/future review data, interrupted local save and closed/reloaded webview. Remote/provider failure cases apply only if those routes ship. Preserve user data and give a safe, actionable recovery path.
 
 ## CI and release gates
 
@@ -145,13 +149,13 @@ Retain minimum VS Code **1.90.0** unless the owner approves an identifier/scope-
 | OS | Windows, macOS, Linux |
 | VS Code | Pinned minimum 1.90.0, latest stable resolved and recorded for the run |
 | Build runtime | Exact supported Node 24 patch shared with the build/lockfile policy |
-| UI target | Extension host/Electron plus loopback browser viewer |
+| UI target | Extension host/Electron; loopback browser viewer only if included in the candidate |
 
 Every pull request runs lint, format, type check, production build, unit/coverage, extension-host integration and live UI tests across the three operating systems. Linux uses a virtual display for VS Code/Electron tests. Artifact upload occurs on success and failure and includes console/extension logs with fake credentials only. Pin third-party action revisions and package versions after vetting. Package size and webview bundle budgets are fixed before merge and cannot be silently raised to pass.
 
-A release candidate additionally runs performance, accessibility, security, owner visual approval and beginner checks; installs the exact generated VSIX in a clean profile; and repeats onboarding, review/comment/export, bridge and browser smoke flows. Record the VSIX hash and link all evidence from `STATUS.md`. Marketplace/Open VSX installation verification is an after-publication check and cannot be claimed from installing a local VSIX.
+A release candidate additionally runs performance, accessibility, security and beginner checks applicable to the owner-approved 1.0.0 scope; installs the exact generated VSIX in a clean profile; and repeats the current diff plus inline-comment create/show/persist/reload flow. Real screenshots and recordings from this running candidate remain required evidence, but separate owner visual-baseline approval is not a release gate. Do not require or imply flows that are explicitly post-1.0. Record the VSIX hash and link all evidence from `STATUS.md`. Marketplace/Open VSX installation verification is an after-publication check and cannot be claimed from installing a local VSIX.
 
-Release is **No-go** until all 70 features have independent tester evidence or explicit owner-approved deferral, zero blocker/major bugs remain, the entire matrix is green, documentation assets are current and the manager records Go. Credential or runner unavailability never justifies skipping a gate or publishing an unverified build.
+Release is **No-go** until every behavior in the owner-approved 1.0.0 scope has independent tester evidence, unbuilt roadmap items are explicitly tracked as post-1.0, zero blocker/major bugs remain, the entire six-cell matrix is green, documentation/assets accurately describe the shipped scope, and the manager records Go. There is no 70-feature completion quota. Credential or runner unavailability never justifies skipping an applicable gate or publishing an unverified build. See [the owner scope decision](docs/reports/T-026-owner-scope-decision-20261202.md).
 
 ## Findings and sign-off format
 

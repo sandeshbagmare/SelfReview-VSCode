@@ -4,6 +4,8 @@
 
 **Goal:** Ship the verified rework as 1.0.0 through the existing Marketplace identity, Open VSX and a GitHub Release containing the tested VSIX.
 
+**Scope amendment (2026-12-02):** The owner-approved focused 1.0.0 scope is the current Git-change review flow plus functional single-line inline comments (create, show, persist and reload). All 70 remain roadmap items, not a completion quota. Unbuilt capabilities are explicitly post-1.0; only correctness, hardening, usability, documentation, packaging and release work may expand the current branch. Follow [the owner decision](../reports/T-026-owner-scope-decision-20261202.md).
+
 **Architecture:** One reproducible build produces a VSIX and a SHA-256 manifest. The candidate is installed and tested before the manager records Go; the tag workflow publishes that same artifact to both registries and attaches it to GitHub. Documentation media is derived from real recorded product flows at the candidate revision.
 
 **Tech stack:** npm with committed package-lock, pinned Node 24 build toolchain, vsce, ovsx, GitHub Actions, official VS Code extension runner and Playwright. Exact package/action revisions are pinned only after acquisition and vetting.
@@ -14,19 +16,19 @@
 
 - Keep the existing marketplace identifier `SandeshBagmare.selfreview`; the observed source manifest uses publisher `sandeshbagmare` and name `selfreview`. Preserve the existing publisher account and identity rather than creating a new listing.
 - Retain MIT and minimum VS Code `^1.90.0`. Test 1.90.0 and the resolved latest stable version on Windows, macOS and Linux. Build-time Node 24 does not change the extension-host runtime requirement.
-- Ship Svelte, local-only browser sharing and no telemetry collection. No bundled model provider SDK, provider configuration or credential command may remain.
-- All 70 features require verification or an explicit owner-approved post-1.0 move. No open blocker or major bug; minor/cosmetic accepted issues are documented in the changelog.
+- Ship Svelte and no telemetry collection. A browser viewer is not required for 1.0.0; if later included, keep it loopback-only. No bundled model provider SDK, provider configuration or credential command may remain.
+- Every behavior in the owner-approved 1.0.0 scope requires independent verification; no 70-feature completion quota applies. Unbuilt roadmap items are owner-approved post-1.0 and must not be represented as shipped. No open blocker or major bug; minor/cosmetic accepted issues are documented in the changelog.
 - Enforce 85% overall line coverage and 95% individually for diff, staging and export. Never skip tests or lower thresholds to obtain Go.
 - Webview JavaScript plus CSS must be at most 500 KiB gzip, minified host JavaScript at most 2 MiB excluding source maps, and installed VSIX at most 10 MiB, as selected in the architecture plan.
-- Real live UI recordings, owner-approved visual baselines, performance, accessibility, security and beginner evidence are release requirements. Planning drafts and browser-only runs cannot satisfy extension-host gates.
+- Real live VS Code UI recordings for the included flows, performance, accessibility, security and beginner evidence are release requirements. A separate owner visual-baseline approval is not required by the owner decision. Planning drafts and browser-only runs cannot satisfy extension-host gates.
 - No development-tool attribution in source, comments, commits, documentation or release notes. All product images come from the running extension, never mockups.
 - Tokens stay only in environment, memory or repository secrets. Do not ask for release credentials until every credential-independent gate is complete.
 
 ## Current disposition
 
-**No-go, 2026-11-29.** This directory is a preparation workspace, not a clone. There is no local manifest, lockfile, source build, tested package or release approval. Shell GitHub/raw/codeload access failed; public web reads establish reconnaissance only. Native browser/desktop automation reports a missing pipe; the independent Playwright route is being assessed by Slot 11. Required uncached packages include Svelte, coverage, official VS Code runners, axe, vsce and ovsx. See [tooling feasibility](../testing/tooling-feasibility.md) and [STATUS.md](../../STATUS.md).
+**No-go, 2026-12-02.** This is a source checkout with manifest, lockfile, implementation and existing test harness. T-002 is Verified for harness scope only; see [its status and exact six-cell CI link](../reports/T-002-harness-status-20261202.md). T-003's [run 46707323541](https://github.com/sandeshbagmare/SelfReview-VSCode/actions/runs/46707323541) has five completed green cells, with the stable Linux UI cell incomplete; T-005's [run 46698338120](https://github.com/sandeshbagmare/SelfReview-VSCode/actions/runs/46698338120) passed six cells but its feature sign-off/integration is pending. T-006 is unaccepted and its full suite has retained failures. Detailed T-006 logs are in a separate local execution archive, not this checkout. There is no final package, final PR, tag or publication.
 
-Do not synthesize repository history from web snippets. Acquire the original checkout/history, preserve user changes and inspect its actual manifest/lockfile before implementing any task below. There have been no package, tag, registry or GitHub release writes.
+The original history and source checkout are already available. Preserve them and inspect the exact candidate before release work; never reconstruct Git history or assume a package is verified merely because the package scripts exist. There have been no 1.0.0 package, tag, registry or GitHub release writes.
 
 ## Review focus
 
@@ -51,7 +53,7 @@ Do not synthesize repository history from web snippets. Acquire the original che
 | `docs/images/manifest.json` | Records capture source artifact, fixture, UI build hash, product-source revision, theme, viewport, crop/transcode parameters and output SHA-256. |
 | `artifacts/release/1.0.0/` | Untracked or CI artifact output: `selfreview-1.0.0.vsix`, `SHA256SUMS`, evidence index and extracted release notes. Do not commit tokens, profiles or raw user logs. |
 
-Shared npm scripts follow TESTING.md: `lint`, `format:check`, `typecheck`, `build`, `test:unit`, `test:coverage`, `test:integration`, `test:ui`, `test:performance`, `test:accessibility`, `test:security`, `check:bundle`, `docs:images`, `package`. Add `release:check` for the release-specific contract above. These commands are planned, not runnable in the preparation directory. On this Windows PowerShell host invoke `npm.cmd`; do not change execution policy.
+Script availability is recorded against the current manifest in [TESTING.md](../../TESTING.md). Existing build, unit, coverage, integration, UI, bundle and package scripts are present; performance, accessibility, security, documentation-image and release-check commands are not all exposed as npm scripts and still require reproducible evidence. Script presence is never a passing result. On Windows invoke `npm.cmd`; do not change execution policy.
 
 ## Board branch mapping
 
@@ -68,38 +70,38 @@ R-1 source/toolchain/contracts support T-001 and T-002, with the package inclusi
 - [ ] Acquire exact vetted build/test/package dependencies, update DEPENDENCIES.md and committed package-lock, and run `npm ci` in a fresh checkout using pinned Node 24. Record licences, advisory results, lock hash and dependency tree. Unavailable advisory data is pending, not a clean audit.
 - [ ] Make `npm run package` perform the production build, bundle budgets and `vsce package`, writing `selfreview-1.0.0.vsix` without publishing. Verify pinned CLI help before implementing flags; all CLI binaries come from the lockfile, with no implicit `npx` download.
 - [ ] Build a package inclusion policy covering the manifest, compiled host/webview assets, licence, changelog, README, icon and required documentation media. Exclude source-only plans, temporary reviews, tests/artifacts, profiles, secret/config files, unneeded dependencies and debug maps. Inspect archive paths and extracted contents, not just the filename.
-- [ ] Slot 10 adds failing release-check tests: publisher/name mismatch, version other than 1.0.0, stale evidence commit, missing matrix cell, unapproved baseline, unresolved major bug, media mismatch, forbidden file/command and package hash mismatch. Release slot implements the minimal gate and the tester reruns those cases.
+- [ ] Slot 10 adds failing release-check tests: publisher/name mismatch, version other than 1.0.0, stale evidence commit, missing matrix cell, missing owner scope record, unresolved major bug, inaccurate/stale media, forbidden file/command and package hash mismatch. Release slot implements the minimal gate and the tester reruns those cases.
 - [ ] Review manifest categories, keywords, gallery banner, support/repository links, PNG icon, licence and privacy statement. Ensure activation and all contributed commands/settings resolve, localisation tables are packaged and no debug console output is enabled.
 - [ ] Preserve `CHANGELOG.md` history and add a Keep a Changelog `1.0.0` entry dated on publication. List migration behavior, changed workflows and accepted known issues; do not imply unverified providers/features are shipped.
 
 ## Task R-2: Six-cell CI and candidate evidence
 
-**Consumes:** R-1 package contract and all feature branches merged through their independent review/test gates.
+**Consumes:** R-1 package contract and the focused 1.0.0 behaviors merged through their independent review/test gates.
 
 **Produces:** Green checks for one exact release candidate revision and an indexed evidence bundle.
 
 - [ ] CI runs on every pull request and main, with OS `windows-latest`, `macos-latest`, `ubuntu-latest` crossed with VS Code `1.90.0` and `stable`. Resolve and record stable's actual version and commit at run start; pin the candidate rerun to that editor build so the evidence is reproducible.
-- [ ] Each OS runs lockfile installation, lint, formatting, strict type/Svelte check, production build, unit coverage, official extension-host integration, real Electron UI and browser viewer tests. Linux supplies a virtual display. Do not treat successful browser tests as successful VS Code tests.
-- [ ] Run performance, accessibility and security checks with documented hardware/readers and local mock remotes. Store all failures, retries, per-step screenshots, videos, traces, coverage and logs under the run's evidence index. Upload artifacts on success and failure; never make failed required tests optional.
+- [ ] Each OS runs lockfile installation, lint, formatting, strict type/Svelte check, production build, unit coverage, official extension-host integration and real Electron UI tests. Run browser viewer tests only if that feature is included. Linux supplies a virtual display. Do not treat successful browser tests as successful VS Code tests.
+- [ ] Run performance, accessibility and security checks for the current scope with documented hardware/readers. Use local mock services only for external integrations actually included in the candidate. Store all failures, retries, per-step screenshots, videos, traces, coverage and logs under the run's evidence index. Upload artifacts on success and failure; never make failed required tests optional.
 - [ ] Default workflow permission is read-only. Test pull requests without publisher tokens, no authenticated external services and no secrets made available to untrusted code. Pin third-party actions by reviewed commit SHA; retain the human-readable version in dependency records.
 - [ ] Candidate workflow packages once, records SHA-256 and installs that exact VSIX in clean profiles on all three operating systems. Official dev-host tests alone do not prove the packaged asset includes everything it needs.
-- [ ] Slot 11 repeats onboarding, working review, comment/reply/resolve/export, bridge update, theme and local-browser smoke on the installed asset. Slot 10/11 sign-off links include exact candidate commit and VSIX hash. No editable or untracked local source substitutes for candidate bytes.
-- [ ] Release slot prepares an evidence index linking all 70 feature sign-offs, six matrix cells, accepted minor/cosmetic findings, baseline approval, contrast/screen-reader/beginner records, budgets, audit, media manifest and package smoke. Manager reviews that index before Go.
+- [ ] Slot 11 repeats current changed-file review and inline-comment create/show/persist/reload on the installed asset. Test additional behavior only when it is actually included in the candidate. Slot 10/11 sign-off links include exact candidate commit and VSIX hash. No editable or untracked local source substitutes for candidate bytes.
+- [ ] Release slot prepares an evidence index linking every included-scope sign-off, all six matrix cells, the explicit post-1.0 scope list, accepted minor/cosmetic findings, real UI artifacts, contrast/screen-reader/beginner records, applicable performance budgets, audit, media manifest and package smoke. Manager reviews that index before Go; there is no all-70 sign-off requirement.
 
 ## Task R-3: Product documentation, media and listing
 
-**Consumes:** Slot 11's approved real captures and recordings from neutral demo fixtures, plus verified product behavior.
+**Consumes:** Slot 11's real captures and recordings from neutral demo fixtures, plus verified behavior in the 1.0.0 scope.
 
 **Produces:** Current README, feature documentation, Marketplace media and release notes with no fabricated visuals.
 
-- [ ] Rewrite README with a light/dark split-view hero, beginner quick start with numbered steps and images, feature-group tour and links to detailed docs. Use relative image paths for GitHub, meaningful alt text and public HTTPS image resolution for registry rendering. Validate rendered Marketplace README through pinned vsce image/base URL options when needed.
-- [ ] Create `docs/getting-started.md`, `docs/diff-viewer.md`, `docs/comments.md`, `docs/git.md`, `docs/remotes.md`, `docs/export-and-bridge.md`, `docs/theming.md`, `docs/web-viewer.md`, `docs/keyboard-shortcuts.md` and `docs/troubleshooting.md`. Each feature page shows actual UI and its tested workflow; document no-remote/offline/corrupt-file recovery and safe migration without claiming data was deleted.
-- [ ] `docs:images` consumes only approved captures from `tests/ui/artifacts`: split heroes light/dark; sidebar status/progress; comment thread/reply/resolved state and composer; commits/editor; overview/description/sync; export formats/prompts; bridge reply badge; all six themes/custom editor; full tab/browser and onboarding steps. Use names such as `comment-thread-dark.png` under `docs/images`, with listing copies under `media` only where required.
-- [ ] Generate five demos from actual UI videos: add comment, resolve, stage hunk, export and switch theme. Every output is shorter than 10 seconds, cropped to fixed framing and compressed by a pinned tool. Record source/video timestamps and transforms; do not add labels over product UI that misrepresent behavior.
+- [ ] Rewrite README around the verified current diff/comment workflow, with a beginner quick start and accurate known-scope note. Use only real current-product images, relative paths for GitHub, meaningful alt text and public HTTPS image resolution for registry rendering. Do not advertise post-1.0 capabilities. Validate rendered Marketplace README through pinned vsce image/base URL options when needed.
+- [ ] Create `docs/getting-started.md`, `docs/diff-viewer.md`, `docs/comments.md`, `docs/git.md` and `docs/troubleshooting.md` for the included scope. Each page shows actual UI and its tested workflow; document no-repository/corrupt-file recovery and safe migration without claiming data was deleted. Do not present post-1.0 capabilities as available.
+- [ ] `docs:images` consumes only real captures from `tests/ui/artifacts` for the shipped diff and basic inline-comment flow. Do not create images/demos for deferred features. Keep the source run, neutral fixture, build hash and output digest in the media manifest.
+- [ ] Create only short demos needed to accurately explain the shipped current flows, if listing assets require them. Derive each from actual UI video; record source/video timestamps and transforms; do not add labels over product UI that misrepresent behavior.
 - [ ] Save capture provenance/output hashes in `docs/images/manifest.json`. A docs-only commit may follow a capture without recapturing unchanged product source: the release gate compares product-source and bundle hashes, verifies capture provenance is an ancestor of the candidate, and rejects changed UI assets or fixtures without new recordings.
-- [ ] Prepare at least six consistently framed gallery images within current registry limits and three or four release-note images. Query current listing limits when assets are acquired; do not invent dimensions or file caps from memory. Review actual registry rendering before declaring listing verification.
-- [ ] Run link/alt-text/media freshness checks. The human reviewer approves baseline and reference comparison changes; the release engineer checks no image includes private paths, account content or credentials. Keep original videos as evidence artifacts, not unnecessary VSIX payload.
-- [ ] Include the privacy note: local review storage; no telemetry or background data collection; external requests occur only for user-triggered remote actions. Explain the local viewer's loopback, link-token and read-only behavior accurately. Release notes remain focused on the product.
+- [ ] Prepare truthful gallery/release-note images for the shipped scope within current registry limits. Query current listing limits when assets are acquired; do not invent dimensions or file caps from memory. Review actual registry rendering before declaring listing verification.
+- [ ] Run link/alt-text/media freshness checks. The release engineer checks that media matches the current candidate and contains no private paths, account content or credentials. Owner visual-baseline approval is not a gate. Keep original videos as evidence artifacts, not unnecessary VSIX payload.
+- [ ] Include the privacy note: local review storage; no telemetry or background data collection; describe only external operations that the candidate actually supports. Do not document a browser viewer as available unless it ships. Release notes remain focused on the product.
 
 ## Task R-4: Candidate freeze and Go
 
@@ -109,9 +111,9 @@ R-1 source/toolchain/contracts support T-001 and T-002, with the package inclusi
 
 - [ ] Cut `release/1.0.0` from the reviewed main commit. Changes on this branch are final fixes only, each with regression evidence and independent review. Return fixes through the repository's squash-merge process; do not rewrite published branches.
 - [ ] Set package version to `1.0.0` and matching lockfile metadata. Add dated changelog notes and verified image references. Rebuild/rerun any evidence affected by these final changes; never carry an old package hash over a new bundle.
-- [ ] Run the entire release pipeline on the candidate, fresh lockfile install and package inspection included. Confirm the 500 KiB/2 MiB/10 MiB size limits, under-two-second large-review open and 60 fps scroll evidence, accessibility and resilience results.
-- [ ] Install the exact package into a new profile with no other extensions, complete onboarding and core review flows, and record hash/version from the installed extension. Upgrade a fixture with legacy review data without deleting original storage.
-- [ ] Run `release:check`. Manager records Go in STATUS.md with exact commit, package SHA-256, evidence index and any owner-approved feature deferrals. A later product/package change invalidates Go and requires an updated decision and covering checks.
+- [ ] Run the entire release pipeline on the candidate, fresh lockfile install and package inspection included. Confirm the 500 KiB/2 MiB/10 MiB size limits and performance for the supported 1.0 flow. Require the under-two-second/60-fps large-review budget only if the release claims those large workloads; do not add virtualization to meet it. Complete applicable accessibility and resilience checks.
+- [ ] Install the exact package into a new profile with no other extensions, complete the included review/comment flows, and record hash/version from the installed extension. Upgrade a fixture with legacy review data without deleting original storage.
+- [ ] Run `release:check`. Manager records Go in STATUS.md with exact commit, package SHA-256, evidence index, verified current-scope behaviors and explicit post-1.0 backlog. A later product/package change invalidates Go and requires an updated decision and covering checks.
 - [ ] Only now request Marketplace, Open VSX and GitHub publishing access if the expected account/secrets are unavailable. Verify GitHub account `sandeshbagmare` and existing publisher ownership without printing credentials. Owner handles any account/publisher agreement not already completed; no secret is written into a file, URL, argument, transcript or screenshot.
 
 ## Task R-5: Single tag workflow publishes identical bytes
@@ -125,16 +127,16 @@ R-1 source/toolchain/contracts support T-001 and T-002, with the package inclusi
 - [ ] Serialize publishing with a release concurrency key; do not run a separate manual `vsce publish` path in parallel. A protected release job reads secrets only after the gate succeeds. Use child environment variables `VSCE_PAT`, `OVSX_PAT` and an appropriately scoped GitHub token; verify the pinned CLI's environment contract without logging values.
 - [ ] Publish the prebuilt VSIX using the pinned CLI's package-path option for vsce and prebuilt-file option for ovsx. Confirm current CLI syntax from local help before execution. Do not let either CLI bump version or rebuild different bytes; never place tokens on the command line.
 - [ ] Verify each registry reports the existing namespace/name and version 1.0.0. Download their package through documented channels, compare SHA-256 to the approved VSIX and inspect manifest identity. Authentication/namespace/agreement errors stop that channel and remain visible; a successful other channel does not justify marking the whole release complete.
-- [ ] Create GitHub Release only for the existing verified tag, with `selfreview-1.0.0.vsix`, `SHA256SUMS`, release notes extracted from CHANGELOG and three or four approved screenshots. Use a structured API body or a temporary notes file with the CLI body-file option; preserve real newlines. Upload notes/media through the authorized release operation without adding development attribution.
+- [ ] Create GitHub Release only for the existing verified tag, with `selfreview-1.0.0.vsix`, `SHA256SUMS`, release notes extracted from CHANGELOG and three or four verified real screenshots of the scoped product. Use a structured API body or a temporary notes file with the CLI body-file option; preserve real newlines. Upload notes/media through the authorized release operation without adding development attribution.
 - [ ] On rerun, inspect existing tag, registry versions and release assets. If identity/hash matches, verify and continue missing steps. If different bytes already exist under 1.0.0, stop and investigate; do not delete/recreate versions, force tags, overwrite assets or pretend publication is atomic across services.
-- [ ] Install 1.0.0 from Marketplace in an isolated clean profile/machine, confirm publisher/version, then repeat onboarding and a severity-comment/export workflow. Verify the Open VSX install separately for supported editors. A local VSIX install cannot substitute for registry installation verification.
+- [ ] Install 1.0.0 from Marketplace in an isolated clean profile/machine, confirm publisher/version, then repeat changed-file review and inline-comment create/show/persist/reload. Verify the Open VSX install separately for supported editors. A local VSIX install cannot substitute for registry installation verification.
 - [ ] Update accurate README badges and STATUS.md with verified listing/release URLs, remote commit/tag, package hash and install evidence. Do not send an announcement to third parties without explicit destination/content authorization. Record partial publication honestly if any channel remains pending.
 
 ## Post-release
 
 - [ ] Maintain a dated issue/review triage log daily for 14 days; record real observations and dates. Set up a repository-owned scheduled read-only triage report if desired; do not imply a task will remain running after the session.
 - [ ] Every patch uses semantic versioning, a focused regression test, the full applicable checks and a fresh tested package. Preserve immutable historical artifacts and tags.
-- [ ] Keep the 1.1 roadmap in FEATURES.md; only the owner may move a promised 1.0 feature there. Minor/cosmetic known issues remain linked until verified fixes close them.
+- [ ] Keep the post-1.0 roadmap in FEATURES.md. Only the owner may change the 1.0 scope. Minor/cosmetic known issues remain linked until verified fixes close them.
 
 ## Official references checked for this plan
 

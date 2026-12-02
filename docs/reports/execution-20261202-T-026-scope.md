@@ -1,0 +1,41 @@
+# T-026 — 1.0.0 scope and release criteria
+
+Date: 2026-12-02
+Branch: `feature/T-026-package`
+Base: `76da87d24d0bf140430555a9766b33ccda9e075b`
+Status: **In progress** — scope criteria updated; no product acceptance or release Go.
+
+## Owner decision applied
+
+1.0.0 targets the current Git-change review core (split/unified diff, changed-file tree, selected changed line) plus a working basic single-line inline-comment loop: create, show, persist locally, and reload after panel/extension restart. No new feature work beyond that completion is in scope. All 70 items remain tracked, but the count is not a release gate; unbuilt backlog is explicitly owner-approved post-1.0. Separate owner visual-baseline approval is waived. Real running-product UI evidence and all applicable quality/release gates remain.
+
+The detailed controlling record is [T-026-owner-scope-decision-20261202.md](T-026-owner-scope-decision-20261202.md).
+
+## Changed paths
+
+- `AGENTS.md`
+- `FEATURES.md`
+- `PROJECT.md`
+- `STATUS.md`
+- `TASKS.md`
+- `TESTING.md`
+- `docs/plans/release.md`
+- `docs/reports/T-002-harness-status-20261202.md`
+- `docs/reports/T-026-owner-scope-decision-20261202.md`
+- `docs/reports/execution-20261202-T-026-scope.md`
+
+## Checks and evidence
+
+- `git diff --check`: **PASS** after the current edits.
+- Relative Markdown-link check across the ten listed documentation files: **PASS**.
+- Independent documentation review round 1: **BLOCK**; findings covered stale task/test status, post-1.0 UI gates, owner baseline, conditional large-workload budgets and stale checkout/script claims. Those corrections were confirmed in round 2.
+- Independent documentation review round 2: **BLOCK** on two additional `PROJECT.md` inconsistencies (stale T-002 status and unconditional loopback-server gate). Both are corrected; final independent re-review: **PASS**.
+- Final review SHA-256 (reviewed bytes): `AGENTS.md` `B88D109DFBCC45D21B27CD730C6FDFD6D47686F9B6F8DED810F2652D495EF52F`; `PROJECT.md` `2AD27989946F5CFB0D50F6719C3F73AC126C63BBBC5AF3C8C01965C23DDE0CF2`; `FEATURES.md` `4B9DA2E180E6E09812006F2F9B438625FF82C07B7ED2DB28CCDCC8FF0E7883C3`; `TASKS.md` `1316B93E0E23B7D09FE186E065AEF2AF3D7C6FADB309BE3831ACBAC930ACF498`; `TESTING.md` `5CB5A9B55CFFA60F4AE2A6DD77C196D6D6266F53CA29AB8E6DE6E15C7FE466FE`; `STATUS.md` `4345706058DEA7D70F4441C97A6C648C6066F3CC951A56B2246FAD645BC9C8E9`; `docs/plans/release.md` `7B9539DCD6B50EBDDDC53EF5E3D0563F53697C9F6623A9AEEB4E3194DC875858`; `T-002-harness-status-20261202.md` `C15664DF600F8EA2C3F9043A6EFB372ECDCE08008B67026299A3FB4ADEBAD3B0`; owner decision `093A08D402638F09106BAF64CC3BA50177F4A1EACC08FECDA27AABAD2574BB62`. After review, only trailing Markdown hard-break spaces were removed from the owner-decision and execution-report headers to satisfy `git diff --check`; no substantive reviewed content changed. The task report's reviewed pre-append hash was `94AF76520EE39AE4D40D38B80F0CD8A2F6C546B97C98EA7CDB70287E8D73BFC3`; the final acceptance note and whitespace cleanup are subsequent changes.
+- Unit/build/UI tests: **not run for these documentation-only changes**. No product behavior is claimed Verified by this report.
+- Current product evidence remains separate: T-005 exact-commit six-cell CI is reported successful but not integrated; T-003 stable Linux UI cell is canceled; T-006 full-unit candidate reported 739/741 passing. Root-only and full 14-case `scopes.test.ts` runs passed in isolation, but the full-suite timeout remains. The session-archive assertion separately reproduces as one selected failure because persisted bytes include `archivePreimage`; its source-vs-oracle resolution awaits independent Store review. Detailed execution records are outside this checkout. The current release decision remains **No-go** until the scope is independently tested and all applicable gates pass.
+
+## Remaining work / concerns
+
+- Complete and test the inline-comment UI path; fix retained suite failures without weakening assertions/timeouts; verify full coverage, security, accessibility, performance, six-cell CI, real VS Code UI and the exact clean-profile VSIX.
+- Compare against the 0.1.3 listing and document any previously advertised capability absent from the release candidate; do not claim deferred features.
+- Record the final source commit here after commit. This branch is not merged, and release/publishing is not authorized until `STATUS.md` records Go.

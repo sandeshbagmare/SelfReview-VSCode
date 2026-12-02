@@ -2,7 +2,7 @@
 
 ## Authority and scope
 
-Implement SelfReview 1.0.0 from the owner's master brief. Keep the existing marketplace identifier (SandeshBagmare.selfreview), MIT licence, Svelte webview, local-only browser sharing, and zero telemetry collection. No bundled model providers or credential commands. External tools integrate through review files, exports and commands. Do not annotate code, commits, documentation or release notes with development-tool attribution.
+Implement SelfReview 1.0.0 using the owner-approved scope in `PROJECT.md` and its linked decision record. Keep the existing marketplace identifier (SandeshBagmare.selfreview), MIT licence, Svelte webview and zero telemetry collection. A browser viewer is not required for 1.0.0; if added later, it must remain loopback-only. No bundled model providers or credential commands. External tools integrate through review files, exports and commands. Do not annotate code, commits, documentation or release notes with development-tool attribution.
 
 ## Roles
 
@@ -25,7 +25,7 @@ Read PROJECT.md, TASKS.md, STATUS.md and relevant contracts before work. One tas
 
 ## Definition of done
 
-Backlog -> In progress -> In review -> In test -> Verified -> Done. Unit, integration, live UI and applicable quality checks are mandatory. Only tester evidence can authorize Verified; the manager records the sign-off in STATUS.md. Done requires merge to main. No placeholder tests, skipped gates, lowered coverage thresholds or invented evidence. Coverage minimums: 85% overall lines and 95% for diff, staging and export. Release requires zero blocker or major bugs, all 70 features verified or owner-approved deferral, three-platform test evidence and the owner's visual baseline approval.
+Backlog -> In progress -> In review -> In test -> Verified -> Done. Unit, integration, live UI and applicable quality checks are mandatory. Only tester evidence can authorize Verified; the manager records the sign-off in STATUS.md. Done requires merge to main. No placeholder tests, skipped gates, lowered coverage thresholds or invented evidence. Coverage minimums: 85% overall lines and 95% for diff, staging and export. For 1.0.0, follow the owner-approved focused scope in `docs/reports/T-026-owner-scope-decision-20261202.md`: no 70-feature completion quota; included behaviors require tester evidence and all unbuilt backlog is post-1.0. Release still requires zero blocker/major bugs and the full three-platform/minimum+stable test matrix. Real product UI evidence is mandatory; separate owner visual-baseline approval is not.
 
 ## Standards
 

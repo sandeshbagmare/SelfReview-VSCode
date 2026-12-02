@@ -1,6 +1,6 @@
 # FEATURES
 
-All 70 features remain in 1.0 scope. Build and verification status require evidence; existing marketing claims are not evidence.
+The 70 items remain the product roadmap, not a release-count quota. The owner-approved 1.0.0 scope is the current focused review flow plus basic single-line inline comments as defined in [the scope decision](docs/reports/T-026-owner-scope-decision-20261202.md). Every behavior actually included in the candidate still needs evidence; unbuilt backlog is owner-approved post-1.0 and must not be advertised as shipped. No item is Verified merely because it is deferred.
 
 | ID | Feature | Owner slot | Build | Unit tests | UI test | Verified |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -77,4 +77,4 @@ All 70 features remain in 1.0 scope. Build and verification status require evide
 
 ## Post-1.0
 
-None approved. Hosted sharing is outside the local-only 1.0 scope.
+The owner has approved remaining unbuilt roadmap work as post-1.0. This is not a claim that existing code works or that any row is Verified. At minimum, advanced comments (ranges/general/file comments, severity/tag filters, Markdown/suggested changes, replies, edit/delete/undo and resolve/reopen UI), additional diff features (context/navigation, folder-collapse behavior, theme-token syntax highlighting and virtualization), staging/commit/remote features, exports/bridge, themes/onboarding, browser/static viewers and other backlog capabilities are not 1.0. The focused single-line create/show/persist/reload comment path is in 1.0. Hosted sharing remains outside the local-only product scope.

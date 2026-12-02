@@ -1,34 +1,43 @@
 # STATUS
 
-Updated: 2026-11-29 by Manager
+Updated: 2026-12-02 by Manager
 
 ## Summary
 
-Phase 0 foundation is integrated after independent review and two-version UI smoke; reproducible harness implementation is next. Features done: 0 of 70. Verified: 0 of 70. No scope deferrals. The planning directory is separate from the actual source; its earlier source/network blockers were stale.
+Owner decision 2026-12-02: 1.0.0 is the focused current review flow plus basic single-line inline comments; no 70-feature completion quota. Unbuilt roadmap is explicitly post-1.0. Real product testing, coverage/security/accessibility, and the six-cell OS/editor matrix remain required; separate owner visual-baseline approval is waived, but actual UI evidence is not. See [scope decision](docs/reports/T-026-owner-scope-decision-20261202.md).
+
+Current release state: **No-go**. No scoped 1.0.0 product feature is marked Verified; no final PR, release tag, package, publication, or installed-distribution verification exists. T-005 candidate `e0a54e9` passed all six cells in [CI run 46698338120](https://github.com/sandeshbagmare/SelfReview-VSCode/actions/runs/46698338120), but feature sign-off/integration is pending. T-003 candidate `db7a893` has five completed green cells in [CI run 46707323541](https://github.com/sandeshbagmare/SelfReview-VSCode/actions/runs/46707323541); the Ubuntu stable UI cell was canceled, so it remains In test. T-006 local validation remains unaccepted with full-suite failures. Detailed local T-006 logs are outside this checkout and are not presented as repository-linked evidence.
+
+The no-go is based on missing current-scope acceptance, not the size of the 70-item roadmap. The current T-006 validation candidate is an isolated local worktree at seed commit `a5d46ad`, not included in this branch. Run `66-unit-full-after-guard-01` recorded 739/741 passing; failures are the root-commit timeout/cleanup EBUSY in `tests/unit/git/scopes.test.ts` and an archive assertion in `tests/unit/comments/sessions.test.ts`. Current guard regressions are 47/47 and 4/4; strict type/Svelte, lint and format checks pass. This evidence is local and does not make the T-006 slice Verified.
+
+Follow-up `02-scopes-file-isolated-01` passed all 14 `tests/unit/git/scopes.test.ts` cases in 34.06 seconds (root-commit case: 1.85 seconds); a separate root-only run also passed 1/1. These results do not erase the earlier full-suite timeout/cleanup EBUSY and indicate a suite-load or resource interaction still needs diagnosis. The remaining session test failed again in isolated run `02-lifecycle-archive-current-red-01` (one selected failure): the raw archive equality differs only by the private `archivePreimage` field added by the lifecycle candidate. Whether that metadata belongs in archived documents is pending independent Store review; no test oracle or production change is authorized yet. Run records are in the local execution archive outside this checkout.
 
 ## Source and recovery
 
-- Original source: `C:/Users/bagma/Documents/SelfReview-VSCode-source`, branch `feature/selfreview-1.0.0`, initially clean.
-- Foundation: `C:/Users/bagma/Documents/SelfReview-VSCode-worktrees/foundation`, branch `feature/T-001-foundation`, inherited work committed as `7c5ed387f3143ca1d0f47649c4d591c1c98cea6d`, reviewed boundary fixes committed clean as `d4c78c0bfbfa61089112ba5fd56b59996c8fd9e9`; integrated into the working 1.0.0 branch.
+- Original source/history and foundation work are preserved in their task branches; foundation commits `7c5ed387f3143ca1d0f47649c4d591c1c98cea6d` and `d4c78c0bfbfa61089112ba5fd56b59996c8fd9e9` are integrated in the current working history.
 - Upstream/main base: `2c0e2e369dfc0bc9d78abd0359483c34f8631165`.
-- Recovery snapshot: `C:/Users/bagma/Documents/SelfReview-VSCode-recovery-20261129`.
+- Recovery and detailed execution archives remain local, outside this checkout; they are not release-source files or portable evidence links.
 - Current probes: GitHub read access, npm registry and authenticated intended GitHub account confirmed. No credentials stored or printed.
 
 ## Slot board
 
 | Slot | Role | Task | State |
 | --- | --- | --- | --- |
-| 1 | Manager | Reconcile state and dependency ordering | Active |
-| 2 | Architect | T-001 complete; architecture support for harness | Available |
-| 10 | Unit/Integration Tester | T-002 coverage, official runner and CI | In progress |
-| 11 | Live UI Tester | T-001 smoke passed; T-002 portable Electron harness | In progress |
-| 3-9,12 | Feature and release roles | Queued behind reproducible harness | Pending |
+| 1 | Manager | Owner scope decision, board and release coordination | Active |
+| 2 | Architect | Foundation/shared contracts complete; T-006 interface reviews | In progress |
+| 3 | Git Engineer | T-003 current-scope integration and canceled UI cell follow-up | In test |
+| 4 | Diff UI | T-004 split/unified core | In progress |
+| 5 | Comments | T-005 store candidate; inline UI integration still required | In test |
+| 10 | Unit/Integration Tester | T-005 final test report PASS; manager integration/sign-off pending; current T-006 failures | In progress |
+| 11 | Live UI Tester | Current real VS Code UI evidence for scoped flows | Pending |
+| 6-9 | Feature roles | Advanced feature work is owner-approved post-1.0 | Deferred |
+| 12 | Release Engineer | T-025/T-026/T-027 after scope verification | Blocked on release gates |
 
 ## Test results
 
-Foundation `d4c78c0`: fresh Node24.22.3/npm11.20.0 strict host/test/Svelte checks, lint, formatting,82 unit tests, build, bundle limits and dependency audit pass (zero vulnerabilities). Independent scoped re-review addressed both Important validation findings;35 enum/dispatcher assertions,17 boundary cases and1,500 generated JSON accounting assertions passed. Actual Windows VS Code1.90.0 and installed1.148.0 smoke passed activation/connected state/CSS/CSP/disposal/reopen/reload with clean exact source and inspected screenshots/videos. The installed version is not asserted to be the public latest stable. See T-001 foundation, re-review and UI reports. This verifies foundation scope only, not any core feature, official harness coverage, three-platform compatibility or release readiness.
+Foundation `d4c78c0`: fresh Node24.22.3/npm11.20.0 strict host/test/Svelte checks, lint, formatting,82 unit tests, build, bundle limits and dependency audit pass (zero vulnerabilities). Independent scoped re-review addressed both Important validation findings;35 enum/dispatcher assertions,17 boundary cases and1,500 generated JSON accounting assertions passed. Actual Windows VS Code1.90.0 and installed1.148.0 smoke passed activation/connected state/CSS/CSP/disposal/reopen/reload with clean exact source and inspected screenshots/videos. The installed version is not asserted to be the public latest stable. See T-001 foundation, re-review and UI reports. This verifies foundation scope only, not any core product feature or release readiness.
 
-Original-source audit remains historical: npm ci and compile passed; strict TypeScript failed with29 diagnostics and audit reported16 vulnerabilities. The integrated foundation remediates those original dependency findings. T-002 will establish reproducible coverage, official extension-host integration and the six-cell OS/VS Code CI matrix; configuration alone is not execution evidence.
+Original-source audit remains historical: npm ci and compile passed; strict TypeScript failed with29 diagnostics and audit reported16 vulnerabilities. The integrated foundation remediates those original dependency findings. T-002 is **Verified for test-harness scope only**: exact candidate `6d57091164a7e74388b16df5fb21c01a4586f2bc` passed all six cells in [CI run 46313265963](https://github.com/sandeshbagmare/SelfReview-VSCode/actions/runs/46313265963), then integrated at `c22806b9dd8cdeacfd285e3c986ba821a8887b0a` with the same tree. See [T-002 status record](docs/reports/T-002-harness-status-20261202.md). This does not verify product features or the current release candidate. Detailed local tester logs/artifacts are outside this checkout and are explicitly not presented as linked here.
 
 ## Open issues
 
@@ -44,8 +53,8 @@ Original-source audit remains historical: npm ci and compile passed; strict Type
 
 ## Release readiness
 
-**No-go.** No complete product regression, all-feature verification, cross-platform evidence or owner-approved visual baselines. No Marketplace/Open VSX publishing, tags or releases. GitHub push is authorized by the prior request but will contain only reviewed, tested work; publishing remains gated.
+**No-go.** The release-scope change removes the all-70 count and owner visual-baseline approval gates; it does not waive current-scope verification. Local T-006 run `66-unit-full-after-guard-01` reported 739/741 passing: root-commit test timeout plus cleanup EBUSY in `tests/unit/git/scopes.test.ts`, and a session-archive assertion in `tests/unit/comments/sessions.test.ts`. Detailed run logs are outside this checkout. The earlier 2693.4 ms large-capture measurement exceeded the two-second budget; this is a release blocker only if the candidate claims support for that large workload, and no test may be skipped or weakened to hide an existing failure. The T-003 stable Linux UI cell remains canceled after Electron startup. No final PR/tag/package/publication exists. Fix all current-scope and full-suite failures before Go.
 
 ## Next cycle
 
-Implement T-002 reproducible coverage/official integration/portable UI/CI harness, then the core Git/diff/comment tasks. See docs/reports/resume-20261129.md for the persistent ledger and task reports for exact evidence.
+Complete and independently review the scoped single-line comment UI integration; fix retained full-suite failures without relaxing assertions or timeouts; finish real UI/native receipts and exact-commit CI for the included scope; verify the large-workload budget if the release claims that support; then document, package and install the same candidate before any Go decision. See the owner scope decision and T-002 status record; current T-003/T-005/T-006 detailed reports remain in a separate local execution archive, not this checkout.
