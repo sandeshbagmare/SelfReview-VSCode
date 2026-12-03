@@ -54,10 +54,9 @@ async function waitForReviewDiff(frame) {
 
 async function assertCommentVisible(frame, storeFile) {
   const thread = frame.getByRole("region", { name: "Review comments" });
+  const diff = frame.getByRole("group", { name: "Files changed" });
   const threadComment = thread.getByText(commentBody, { exact: true });
-  const inlineComment = frame
-    .getByRole("note")
-    .getByText(commentBody, { exact: true });
+  const inlineComment = diff.getByText(commentBody, { exact: true });
   await threadComment.waitFor({
     state: "visible",
     timeout: 15000,

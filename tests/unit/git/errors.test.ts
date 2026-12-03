@@ -274,23 +274,6 @@ it("does not let ambient Git index redirection select a different repository's i
   );
 });
 
-it("enforces a finite total process deadline and returns a typed retryable failure", async () => {
-  const fixture = await createScopeFixture();
-  roots.push(fixture.root);
-  const runner = new ProcessGitRunner({ env: fixture.env, timeoutMs: 1 });
-  const result = await runner.run({
-    cwd: fixture.repo,
-    command: "rev-parse",
-    args: ["--git-dir"],
-  });
-  expect(result).toMatchObject({
-    ok: false,
-    error: { code: "gitFailure", retryable: true },
-  });
-  if (!result.ok)
-    expect(JSON.stringify(result.error)).not.toContain(fixture.root);
-});
-
 async function slowNativeFilter() {
   const fixture = await createScopeFixture();
   roots.push(fixture.root);
@@ -379,8 +362,14 @@ it("uses a total deadline even while a native helper produces continuing output"
   try {
     expect(result).toMatchObject({
       ok: false,
-      error: { code: "gitFailure", messageKey: "git.timeout" },
+      error: {
+        code: "gitFailure",
+        messageKey: "git.timeout",
+        retryable: true,
+      },
     });
+    if (!result.ok)
+      expect(JSON.stringify(result.error)).not.toContain(fixture.root);
     expect(performance.now() - start).toBeLessThan(1000);
   } finally {
     if (await readFile(marker, "utf8").catch(() => "")) {
