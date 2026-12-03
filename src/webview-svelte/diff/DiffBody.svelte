@@ -52,12 +52,16 @@
     const line = side === "old" ? row?.oldLine : row?.newLine;
     const path = side === "old" ? model.oldPath : model.newPath;
     if (!row || line == null || !path) return [];
+    const blobOid = side === "old" ? model.oldBlobOid : model.newBlobOid;
     return threads.filter((thread) => {
       const anchor = thread.anchor;
       return (
         anchor.kind === "range" &&
         anchor.mapping === "current" &&
-        anchor.snapshotId === model.snapshotId &&
+        (anchor.snapshotId === model.snapshotId ||
+          (anchor.snapshotId !== undefined &&
+            anchor.blobOid !== undefined &&
+            anchor.blobOid === blobOid)) &&
         anchor.path === path &&
         anchor.side === side &&
         line >= anchor.startLine &&

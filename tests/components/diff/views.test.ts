@@ -10,6 +10,7 @@ import type {
   SnapshotId,
   RepositoryId,
   HunkId,
+  Oid,
 } from "../../../src/shared/git";
 
 const snapshotId = "views-snapshot" as SnapshotId;
@@ -20,6 +21,8 @@ const model: DiffFileModel = {
   fileId,
   oldPath: "src/before.ts",
   newPath: "src/<svg onload=alert(1)>.ts",
+  oldBlobOid: "old-blob-1" as Oid,
+  newBlobOid: "new-blob-1" as Oid,
   status: "renamed",
   additions: 1,
   deletions: 0,
@@ -95,18 +98,19 @@ function render(
   instance = mount(DiffView, { target, props });
   return props;
 }
+const oldSideAnchor = {
+  kind: "range",
+  path: "src/before.ts",
+  side: "old",
+  startLine: 1,
+  endLine: 1,
+  snapshotId,
+  contextHash: "a".repeat(64),
+  mapping: "current",
+} as const;
 const oldSideThread: ReviewThread = {
   id: "old-side-thread",
-  anchor: {
-    kind: "range",
-    path: "src/before.ts",
-    side: "old",
-    startLine: 1,
-    endLine: 1,
-    snapshotId,
-    contextHash: "a".repeat(64),
-    mapping: "current",
-  },
+  anchor: oldSideAnchor,
   severity: "minor",
   tags: [],
   status: "open",
@@ -120,6 +124,70 @@ const oldSideThread: ReviewThread = {
   ],
   createdAt: "2026-11-30T00:00:00Z",
   updatedAt: "2026-11-30T00:00:00Z",
+};
+const reopenedAnchor = {
+  ...oldSideAnchor,
+  snapshotId: "previous-review-snapshot" as SnapshotId,
+  blobOid: "old-blob-1" as Oid,
+};
+type RangeReviewAnchor = Extract<ReviewThread["anchor"], { kind: "range" }>;
+function withoutSnapshotId(anchor: RangeReviewAnchor): RangeReviewAnchor {
+  const copy = { ...anchor };
+  delete copy.snapshotId;
+  return copy;
+}
+function withoutBlobOid(anchor: RangeReviewAnchor): RangeReviewAnchor {
+  const copy = { ...anchor };
+  delete copy.blobOid;
+  return copy;
+}
+const reopenedThread: ReviewThread = {
+  ...oldSideThread,
+  id: "reopened-thread",
+  anchor: reopenedAnchor,
+  comments: [
+    {
+      ...oldSideThread.comments[0]!,
+      id: "reopened-comment",
+      body: "This note should remain attached after reopening.",
+    },
+  ],
+};
+const changedFileThread: ReviewThread = {
+  ...reopenedThread,
+  id: "changed-file-thread",
+  anchor: { ...reopenedAnchor, blobOid: "different-old-blob" as Oid },
+  comments: [
+    {
+      ...reopenedThread.comments[0]!,
+      id: "changed-file-comment",
+      body: "Do not attach to changed file content.",
+    },
+  ],
+};
+const missingSnapshotThread: ReviewThread = {
+  ...reopenedThread,
+  id: "missing-snapshot-thread",
+  anchor: withoutSnapshotId(reopenedAnchor),
+  comments: [
+    {
+      ...reopenedThread.comments[0]!,
+      id: "missing-snapshot-comment",
+      body: "Do not attach without the original snapshot ID.",
+    },
+  ],
+};
+const missingBlobThread: ReviewThread = {
+  ...reopenedThread,
+  id: "missing-blob-thread",
+  anchor: withoutBlobOid(reopenedAnchor),
+  comments: [
+    {
+      ...reopenedThread.comments[0]!,
+      id: "missing-blob-comment",
+      body: "Do not attach without the original blob ID.",
+    },
+  ],
 };
 function componentRoot(): HTMLDivElement {
   expect(target).toBeDefined();
@@ -160,5 +228,36 @@ it.each(["split", "unified"] as const)(
     expect(
       componentRoot().querySelectorAll("[data-inline-comment]"),
     ).toHaveLength(1);
+  },
+);
+
+it.each(["split", "unified"] as const)(
+  "rebinds a persisted comment only when its side's blob is unchanged in %s mode",
+  async (mode) => {
+    render(mode, [
+      reopenedThread,
+      changedFileThread,
+      missingSnapshotThread,
+      missingBlobThread,
+    ]);
+    const comments = () =>
+      componentRoot().querySelectorAll<HTMLElement>("[data-inline-comment]");
+    await expect.poll(comments).toHaveLength(1);
+    expect(comments()[0]?.textContent).toContain(
+      "This note should remain attached after reopening.",
+    );
+    expect(
+      comments()[0]?.closest("[data-diff-row]")?.querySelector("code")
+        ?.textContent,
+    ).toBe("context");
+    expect(componentRoot().textContent).not.toContain(
+      "Do not attach to changed file content.",
+    );
+    expect(componentRoot().textContent).not.toContain(
+      "Do not attach without the original snapshot ID.",
+    );
+    expect(componentRoot().textContent).not.toContain(
+      "Do not attach without the original blob ID.",
+    );
   },
 );
