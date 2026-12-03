@@ -4,7 +4,12 @@ import type { StoreFileSystem } from "../../src/store/persistence";
 
 interface Configuration {
   readonly root: string;
-  readonly stage: "none" | "beforeLock" | "beforeActive" | "afterActive";
+  readonly stage:
+    | "none"
+    | "beforeLock"
+    | "beforeActive"
+    | "afterActive"
+    | "beforeRecovery";
   readonly operationId: string;
   readonly body: string;
 }
@@ -44,6 +49,7 @@ const filesystem: StoreFileSystem = {
   }),
   rename: async (source, target) => {
     if (String(target).endsWith("review.json")) await barrier("beforeActive");
+    if (String(target).includes("recovery")) await barrier("beforeRecovery");
     await fs.rename(source, target);
     if (String(target).endsWith("review.json")) await barrier("afterActive");
   },

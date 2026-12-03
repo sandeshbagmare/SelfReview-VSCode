@@ -98,7 +98,12 @@ const setup = async () => {
 
 function start(
   f: Fixture,
-  stage: "none" | "beforeLock" | "beforeActive" | "afterActive",
+  stage:
+    | "none"
+    | "beforeLock"
+    | "beforeActive"
+    | "afterActive"
+    | "beforeRecovery",
   n: number,
   body = "Child root",
 ) {
@@ -162,8 +167,9 @@ function start(
 }
 
 describe("real process interruption and writer boundaries", () => {
-  it("settles a last-check/rename-window race and records its residual noncooperating-writer outcome", async () => {
+  it("preserves an external edit in the final save window and refuses to acknowledge the stale operation", async () => {
     const f = await setup();
+    const previousRecovery = await fs.readFile(f.recovery());
     const worker = start(f, "beforeActive", 1);
     value((await worker.next("ready")).result);
     worker.send("apply");
@@ -174,19 +180,39 @@ describe("real process interruption and writer boundaries", () => {
     await fs.writeFile(f.active, external);
     worker.send("resume");
     const result = (await worker.next("result")).result;
-    const active = await f.bytes();
-    const externalPreserved = active.equals(external);
-    if (result.ok) {
-      expect(result.value.revision).toBe(1);
-      expect((await f.disk()).threads[0]?.comments[0]?.body).toBe("Child root");
-      expect(await fs.readFile(f.recovery())).toEqual(active);
-    } else {
-      expect(result.error.code).toBe("revisionConflict");
-      expect(externalPreserved).toBe(true);
-    }
-    process.stdout.write(
-      `RENAME_WINDOW_OBSERVATION ${JSON.stringify({ accepted: result.ok, externalPreserved, activeRevision: (await f.disk()).revision, guarantee: "cooperative-writers-only" })}\n`,
+    expect(await f.bytes()).toEqual(external);
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "revisionConflict" },
+    });
+    expect(await fs.readFile(f.recovery())).toEqual(previousRecovery);
+  });
+
+  it("preserves an external recovery edit in the final recovery window without acknowledging a partial commit", async () => {
+    const f = await setup();
+    const worker = start(f, "beforeRecovery", 1);
+    value((await worker.next("ready")).result);
+    worker.send("apply");
+    await worker.next("barrier");
+    const candidate = await f.bytes();
+    expect((await f.disk()).revision).toBe(1);
+    const external = Buffer.from(
+      JSON.stringify(document({ title: "Late external recovery editor" })) +
+        "\n \n",
     );
+    await fs.writeFile(f.recovery(), external);
+    worker.send("resume");
+    const result = (await worker.next("result")).result;
+    expect(await fs.readFile(f.recovery())).toEqual(external);
+    expect(await f.bytes()).toEqual(candidate);
+    expect(result).toMatchObject({
+      ok: false,
+      error: {
+        code: "ioFailure",
+        messageKey: "store.commitUncertain",
+        retryable: false,
+      },
+    });
   });
 
   it("keeps old active/recovery bytes when the owner dies before its first active rename", async () => {
