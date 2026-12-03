@@ -721,8 +721,11 @@ class SafeHandle : public Napi::ObjectWrap<SafeHandle> {
  public:
   static void Init(Napi::Env env) {
     auto data = std::make_unique<SafeModuleData>();
+    // Member accessor dispatch unwraps before the receiver can be validated.
+    const napi_property_descriptor identityAccessor =
+        Napi::PropertyDescriptor::Accessor<&SafeHandle::identity>("identity");
     data->constructor = Napi::Persistent(DefineClass(env, "SafeStoreHandle", {
-        InstanceAccessor("identity", &SafeHandle::identity, nullptr),
+        identityAccessor,
         InstanceMethod("openChild", &SafeHandle::openChild),
         InstanceMethod("createChild", &SafeHandle::createChild),
         InstanceMethod("createExclusive", &SafeHandle::createExclusive),
@@ -768,8 +771,16 @@ class SafeHandle : public Napi::ObjectWrap<SafeHandle> {
     return current;
   }
 
-  Napi::Value identity(const Napi::CallbackInfo& info) {
-    return identityValue(info.Env(), directory_ ? directory_->identity : file_->identity);
+  static Napi::Value identity(const Napi::CallbackInfo& info) {
+    Napi::Env env = info.Env();
+    const Napi::Value receiver = info.This();
+    bool tagged = false;
+    if (!receiver.IsObject() ||
+        napi_check_object_type_tag(env, receiver, &kSafeHandleTag, &tagged) != napi_ok || !tagged)
+      safeError(env, "EINVAL", "identity");
+    const SafeHandle* handle = SafeHandle::Unwrap(receiver.As<Napi::Object>());
+    if (!handle) safeError(env, "EINVAL", "identity");
+    return identityValue(env, handle->directory_ ? handle->directory_->identity : handle->file_->identity);
   }
 
   Napi::Value child(const Napi::CallbackInfo& info, bool create) {

@@ -156,6 +156,14 @@ async function runReceiver(receiver: ReceiverCase) {
       case: receiver,
       ...build,
     });
+    console.info(
+      JSON.stringify({
+        kind: "nativeReceiverArtifact",
+        case: receiver,
+        phase: "case-marker-verified",
+        ...build,
+      }),
+    );
     expect(overflow, diagnostic()).toBe(false);
     if (status.code !== 0 || status.signal !== null)
       throw new Error(
