@@ -1,8 +1,18 @@
 # STATUS
 
-Updated: 2026-12-02 by Manager
+Updated: 2026-12-04 by Manager
 
 ## Summary
+
+### Current safe-write checkpoint — December 4, 2026
+
+Release remains **No-go**. The owner chose native safe-write redesign rather than waive the persistence data-loss gate. Isolated branch `feature/T-006-safe-write-20261203` starts at `80f573d`; test-only commit `0ad878f` replaces the observational final-window pass with a strict preservation assertion and adds the recovery-window race. The complete real-process file records **2 expected behavioral failures / 4 passes, zero skipped tests**, before any production changes. Independent review BLOCKed incomplete journal/crash-state and durability semantics; architecture resolution is in progress. A separate author is implementing only the bounded native capability, not enabling persistence. No fix, feature acceptance, complete matrix, package or publication is claimed. See [exact regression evidence](docs/reports/T-006-safe-write-red-20261204.md).
+
+A real non-elevated Windows/NTFS feasibility probe demonstrated source/target-relative no-replace operations, retained late-descriptor writes, parent-replacement confinement and writable-directory flushing. Earlier failed approaches and exact source/results remain retained. This narrows API uncertainty; it is not C++ addon, crash/power-loss, all-platform or product acceptance. See [probe boundaries and evidence](docs/reports/T-006-windows-safe-write-feasibility-20261204.md). Only two bounded worker sessions are active: native-capability author and protocol architect; the coordinator owns independent evidence and release records.
+
+The preceding candidate's run `47158405219` has five successful OS/editor cells and a cancelled macOS/stable Actual VS Code UI step; this is not a six-cell pass. Existing focused-scope and security/coverage/native/UI gates remain intact. Earlier checkpoints below are retained history, not current-candidate acceptance.
+
+### Earlier checkpoints
 
 Owner decision 2026-12-02: 1.0.0 is the focused current review flow plus basic single-line inline comments; no 70-feature completion quota. Unbuilt roadmap is explicitly post-1.0. Real product testing, coverage/security/accessibility, and the six-cell OS/editor matrix remain required; separate owner visual-baseline approval is waived, but actual UI evidence is not. See [scope decision](docs/reports/T-026-owner-scope-decision-20261202.md).
 
