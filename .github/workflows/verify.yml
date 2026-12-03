@@ -93,6 +93,7 @@ jobs:
         with:
           name: evidence-${{ matrix.os }}-${{ matrix.vscode }}
           path: |
+            native/prebuilds/
             coverage/
             .test-out/graphs/
             .test-out/diagnostics/
