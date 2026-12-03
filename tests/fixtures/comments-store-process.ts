@@ -5,11 +5,7 @@ import type { StoreFileSystem } from "../../src/store/persistence";
 interface Configuration {
   readonly root: string;
   readonly stage:
-    | "none"
-    | "beforeLock"
-    | "beforeActive"
-    | "afterActive"
-    | "beforeRecovery";
+    "none" | "beforeLock" | "beforeActive" | "afterActive" | "beforeRecovery";
   readonly operationId: string;
   readonly body: string;
 }

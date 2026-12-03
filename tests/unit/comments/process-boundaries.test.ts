@@ -96,14 +96,28 @@ const setup = async () => {
   return f;
 };
 
+async function retainsExactBytes(root: string, expected: Buffer) {
+  const pending = [root];
+  let entriesRead = 0;
+  while (pending.length) {
+    const directory = pending.pop()!;
+    for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
+      if (++entriesRead > 64)
+        throw new Error("Unexpected file count in the isolated Store fixture");
+      if (entry.isSymbolicLink()) continue;
+      const path = join(directory, entry.name);
+      if (entry.isDirectory()) pending.push(path);
+      else if (entry.isFile() && (await fs.readFile(path)).equals(expected))
+        return true;
+    }
+  }
+  return false;
+}
+
 function start(
   f: Fixture,
   stage:
-    | "none"
-    | "beforeLock"
-    | "beforeActive"
-    | "afterActive"
-    | "beforeRecovery",
+    "none" | "beforeLock" | "beforeActive" | "afterActive" | "beforeRecovery",
   n: number,
   body = "Child root",
 ) {
@@ -213,6 +227,57 @@ describe("real process interruption and writer boundaries", () => {
         retryable: false,
       },
     });
+  });
+
+  it("preserves an external writer's open active inode by refusing before mutation or retaining its pre-acknowledgement bytes", async () => {
+    const f = await setup();
+    const externalHandle = await fs.open(f.active, "r+");
+    try {
+      const before = await f.bytes();
+      const previousRecovery = await fs.readFile(f.recovery());
+      const external = Buffer.from(
+        JSON.stringify(document({ title: "Late descriptor editor" })) + "\n \n",
+      );
+      const writeExternal = async () => {
+        await externalHandle.truncate(0);
+        await externalHandle.writeFile(external);
+        await externalHandle.sync();
+      };
+      const worker = start(f, "beforeRecovery", 1);
+      value((await worker.next("ready")).result);
+      worker.send("apply");
+      const resultPromise = worker.next("result");
+      const first = await Promise.race([worker.next("barrier"), resultPromise]);
+      if (first.kind === "result") {
+        expect(first.result).toMatchObject({
+          ok: false,
+          error: { code: "ioFailure" },
+        });
+        expect(await f.bytes()).toEqual(before);
+        expect(await fs.readFile(f.recovery())).toEqual(previousRecovery);
+        await writeExternal();
+        expect(await f.bytes()).toEqual(external);
+        return;
+      }
+      expect(first.kind).toBe("barrier");
+      const candidate = await f.bytes();
+      expect((await f.disk()).revision).toBe(1);
+      await writeExternal();
+      worker.send("resume");
+      const result = (await resultPromise).result;
+      expect(await f.bytes()).toEqual(candidate);
+      expect(await retainsExactBytes(f.directory, external)).toBe(true);
+      expect(result).toMatchObject({
+        ok: false,
+        error: {
+          code: "ioFailure",
+          messageKey: "store.commitUncertain",
+          retryable: false,
+        },
+      });
+    } finally {
+      await externalHandle.close();
+    }
   });
 
   it("keeps old active/recovery bytes when the owner dies before its first active rename", async () => {

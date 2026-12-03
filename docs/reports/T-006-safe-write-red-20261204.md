@@ -52,4 +52,32 @@ Raw run JSON, macOS/stable artifacts and job log were retained under `C:/Users/b
 
 ## Next gate
 
+### Additional descriptor coverage and current checks
+
+An additional real-process test holds the old active file open across a save attempt. It permits only two explicitly checked safe outcomes: a typed refusal before either active/recovery changes, with subsequent descriptor writes still reaching the active path; or, if the operation reaches the recovery window, retention of the exact externally written old-inode bytes plus a non-retryable uncertain result. No successful acknowledgement after that late edit is accepted. It uses real descriptors and the existing IPC barrier, not a native/filesystem mock.
+
+The initial new test incorrectly assumed every platform would reach the recovery barrier. `04-safe-write-descriptor-red-01` timed out on that assumption; `04-safe-write-descriptor-order-diagnostic-01` proved a result arrived first. These are retained harness failures, **not additional behavioral RED evidence**. The corrected test asserts refusal, exact unchanged active/recovery bytes and continued external descriptor visibility when that result arrives. No timeout was raised and none of the original six cases or assertions was weakened.
+
+`04-safe-write-descriptor-confinement-01` completed all **7 cases: 2 original behavioral failures / 5 passes, zero skipped tests**, exit 1 and no tracked-input drift. On this Windows run the new case passed via the safe-refusal branch, not the post-move retention branch; Linux/Darwin and the new native implementation are not verified by it. Initial test snapshots are preserved outside the checkout under `evidence/execution-20261204/`: version 1 was reconstructed and checked against the receipt's exact SHA-256 `152658f8874cb6294f54d2c8d01f5f70f39c09a7fb6d71db8424f1b45690e093`; version 2 was directly copied with SHA-256 `9439a3f873af333729ee577fbfb1e0a106622845da9ac20678a1655b2f8f541b`. The original failing receipts remain intact.
+
+The native capability author subsequently delivered the additive, unbuilt candidate in [the native source handoff](T-006-native-safe-write-author-20261204.md), checkpointed unchanged at `5d6058e4c558e1fa107de0f8533b62fc22426198`. The [independent source review](T-006-native-safe-write-independent-review-20261204.md) is **BLOCK** on an unchecked identity getter's foreign native receiver, with separate bootstrap/cross-environment restrictions. Actual-addon receiver regression tests are prepared but unexecuted pending a real build; wrapper checks cannot close this defect. Its journal/persistence protocol is still BLOCK; `FilePersistence` is not routed to the new primitives.
+
+Current tester-owned working-byte SHA-256:
+
+- `tests/unit/comments/process-boundaries.test.ts`: `1bc8e3f2e46c8963693122aad8649d56ec86ba24e805b80323d35c6d7884902a`.
+- `tests/fixtures/comments-store-process.ts`: `d70d3be540e363930df3b0d0bb4d1fcdf79fad7828a1cb5bfdbe515636dafba6`.
+- `tests/unit/comments/native-safe-writes-wrapper.test.ts`: `f1363981181742e94e34dbf64ec5b46994b3934da0f877c9ab158d552d6e979f`.
+
+The new descriptor test now reuses the same `resultPromise` after its barrier/result race. Registering a second waiter could otherwise let the losing first waiter consume the only result and cause a harness timeout on the checkpoint branch. The earlier Windows-refusal version is preserved as `process-boundaries-refusal-v3.test.ts`, exact SHA-256 `8755e4a30f6b5a07687328dca985d5a72f56f1ca57ae33fa8834017dda62209b`. No original assertion or timeout changed. Formatting also collapsed only the fixture's existing string-union type, with no runtime/IPC change; the first format failure remains recorded in `04-safe-write-format-01`.
+
+`04-native-wrapper-contract-01` passed **9/9** tests of the TypeScript Promise/error/identity/loader wrapper. These deliberately isolate the compiled wrapper in a VM with controlled fake binding returns; they verify exact bigint forwarding, read-only wrapper shape, missing capability refusal, forged-target rejection, error uncertainty and binding reuse. **They are not C++ compilation, native syscall, filesystem-race, crash, durability or editor evidence.** The actual native binary is never loaded by these tests.
+
+`04-native-wrapper-typecheck-02` passed both host/test TypeScript projects and Svelte checks with zero diagnostics; `04-native-wrapper-lint-02` passed repository ESLint. The earlier candidate-only typecheck/lint runs also passed. All receipts retain the pinned runtime/lock and no tracked-input drift; their inputs include the frozen new source bytes. No native build, full-suite/coverage acceptance, six-cell redesign run, package or publication is claimed.
+
+Final current-source check `04-store-current-contracts-03` ran all seven real-process and nine wrapper cases together: **2 original behavioral failures / 14 passes, zero skips**, exit 1 with no tracked-input drift. The new descriptor case still passes through the Windows pre-mutation refusal branch. `04-safe-write-format-02`, `04-safe-write-typecheck-04` and `04-safe-write-lint-04` pass. The typecheck receipt records one concurrent change: creation of the independent container-review **Markdown report**; no source/test/config input changed. Format and lint receipts report no input drift. The actual native receiver tests are not included in that 16-case run.
+
+Full-suite attempt `04-native-wrapper-unit-full-01` was interrupted by the outer tool transport's 120-second limit (exit 143) before the unchanged runner's buffered output/completion receipt was written. Only pre-input/runtime-probe records exist; the explicit `transport-interruption.json` marks **incomplete/unknown, not pass or a native behavioral RED**. Recovery inspection found no matching canonical runner or worktree Vitest process; unrelated processes were untouched. No test/job timeout was increased, no larger-timeout replay was started, and no suite totals are inferred.
+
+### Required next transition
+
 Independently review the preserve-before-publish native capability and crash journal specification; resolve all safety ambiguities before production writes. Then implement only against the retained behavioral REDs, keep the old interruption assertions, and obtain independent source/native/real-UI evidence before accepting the fix. The focused scope remains unchanged; no feature is newly Verified and no release action is authorized by this report.
