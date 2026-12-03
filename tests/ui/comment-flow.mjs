@@ -54,9 +54,8 @@ async function waitForReviewDiff(frame) {
 
 async function assertCommentVisible(frame, storeFile) {
   const thread = frame.getByRole("region", { name: "Review comments" });
-  const diff = frame.getByRole("group", { name: "Files changed" });
   const threadComment = thread.getByText(commentBody, { exact: true });
-  const inlineComment = diff.getByText(commentBody, { exact: true });
+  const inlineComment = frame.locator('[data-inline-comment][role="note"] > p');
   await threadComment.waitFor({
     state: "visible",
     timeout: 15000,
@@ -75,6 +74,11 @@ async function assertCommentVisible(frame, storeFile) {
     await inlineComment.count(),
     1,
     "Expected the persisted comment on its changed diff line",
+  );
+  assert.equal(
+    await inlineComment.textContent(),
+    commentBody,
+    "Expected the inline note to render the exact persisted comment body",
   );
   const store = JSON.parse(await fs.readFile(storeFile, "utf8"));
   const matching = store.threads.filter((thread) =>
