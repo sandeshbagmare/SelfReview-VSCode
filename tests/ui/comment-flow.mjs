@@ -53,18 +53,29 @@ async function waitForReviewDiff(frame) {
 }
 
 async function assertCommentVisible(frame, storeFile) {
-  await frame.getByText(commentBody, { exact: true }).waitFor({
+  const thread = frame.getByRole("region", { name: "Review comments" });
+  const threadComment = thread.getByText(commentBody, { exact: true });
+  const inlineComment = frame
+    .getByRole("note")
+    .getByText(commentBody, { exact: true });
+  await threadComment.waitFor({
     state: "visible",
     timeout: 15000,
   });
+  await inlineComment.waitFor({ state: "visible", timeout: 15000 });
   await frame.getByText("sample.ts · New · 1", { exact: true }).waitFor({
     state: "visible",
     timeout: 15000,
   });
   assert.equal(
-    await frame.getByText(commentBody, { exact: true }).count(),
+    await threadComment.count(),
     1,
     "Expected one persisted comment in the rendered thread",
+  );
+  assert.equal(
+    await inlineComment.count(),
+    1,
+    "Expected the persisted comment on its changed diff line",
   );
   const store = JSON.parse(await fs.readFile(storeFile, "utf8"));
   const matching = store.threads.filter((thread) =>

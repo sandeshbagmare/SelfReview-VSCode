@@ -16,9 +16,15 @@ import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { createRequire } from "node:module";
 
 type Report = { status: string; error?: string; [key: string]: unknown };
-const { closeIntegrationApplication, finishIntegrationReport } = createRequire(
-  import.meta.url,
-)("../integration/reporting.js") as {
+const {
+  closeIntegrationApplication,
+  filterGeneratedNativePrebuildStatus,
+  finishIntegrationReport,
+} = createRequire(import.meta.url)("../integration/reporting.js") as {
+  filterGeneratedNativePrebuildStatus(
+    status: string,
+    binaryPath: string,
+  ): string;
   closeIntegrationApplication(
     app: { close(): Promise<void> } | undefined,
     child: ChildProcess | undefined,
@@ -33,6 +39,17 @@ const { closeIntegrationApplication, finishIntegrationReport } = createRequire(
     },
   ): Promise<Report>;
 };
+
+it("filters only the native binary build output from clean-source status", () => {
+  expect(
+    filterGeneratedNativePrebuildStatus(
+      "?? native/prebuilds/linux-x64/store_cleanup.node\n M src/extension.ts\n?? native/prebuilds/linux-x64/extra.txt\n?? tests/new.test.ts\n",
+      "native/prebuilds/linux-x64/store_cleanup.node",
+    ),
+  ).toBe(
+    " M src/extension.ts\n?? native/prebuilds/linux-x64/extra.txt\n?? tests/new.test.ts\n",
+  );
+});
 
 async function neutralChild() {
   const child = spawn(

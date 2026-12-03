@@ -57,11 +57,12 @@ function git(
 }
 
 function sourceStatus() {
-  return git(["status", "--short"])
+  const generatedNativeBinary = `?? native/prebuilds/${process.platform}-${process.arch}/store_cleanup.node`;
+  return git(["status", "--short", "--untracked-files=all"])
     .split(/\r?\n/)
     .filter(
       (entry) =>
-        !/^\?\? native\/prebuilds(?:\/|$)/.test(entry) &&
+        entry !== generatedNativeBinary &&
         !/^\?\? tests\/components\/.*\/__screenshots__(?:\/|$)/.test(entry),
     )
     .join("\n");

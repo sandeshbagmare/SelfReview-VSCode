@@ -2,6 +2,13 @@ function failureMessage(error) {
   return error instanceof Error ? error.message : String(error);
 }
 
+function filterGeneratedNativePrebuildStatus(status, binaryPath) {
+  return status
+    .split(/\r?\n/)
+    .filter((entry) => entry !== `?? ${binaryPath}`)
+    .join("\n");
+}
+
 /** Uses retained process state after Playwright disposes the application handle. */
 async function closeIntegrationApplication(app, child) {
   if (app && (!child || (child.exitCode === null && child.signalCode === null)))
@@ -56,4 +63,8 @@ async function finishIntegrationReport(
   }
   return report;
 }
-module.exports = { closeIntegrationApplication, finishIntegrationReport };
+module.exports = {
+  closeIntegrationApplication,
+  filterGeneratedNativePrebuildStatus,
+  finishIntegrationReport,
+};

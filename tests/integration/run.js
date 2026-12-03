@@ -8,6 +8,7 @@ const esbuild = require("esbuild");
 const { createGitFixture } = require("../fixtures/git");
 const {
   closeIntegrationApplication,
+  filterGeneratedNativePrebuildStatus,
   finishIntegrationReport,
 } = require("./reporting");
 
@@ -78,10 +79,11 @@ async function main() {
     if (!/^[0-9a-f]{40,64}$/.test(source))
       throw new Error("Source identity was not returned by Git");
     report.source = source;
-    const dirty = sourceGit(["status", "--short"])
-      .split(/\r?\n/)
-      .filter((entry) => !/^\?\? native\/prebuilds(?:\/|$)/.test(entry))
-      .join("\n");
+    const nativeBinary = `native/prebuilds/${process.platform}-${process.arch}/store_cleanup.node`;
+    const dirty = filterGeneratedNativePrebuildStatus(
+      sourceGit(["status", "--short", "--untracked-files=all"]),
+      nativeBinary,
+    );
     report.dirty = dirty;
     if (options.requireClean && dirty.trim())
       throw new Error("Native integration requires a clean source checkout");
@@ -212,7 +214,10 @@ async function main() {
         "Actual extension-host version differs from the resolved target",
       );
     report.sourceAtEnd = sourceGit(["rev-parse", "HEAD"]).trim();
-    report.dirtyAtEnd = sourceGit(["status", "--short"]);
+    report.dirtyAtEnd = filterGeneratedNativePrebuildStatus(
+      sourceGit(["status", "--short", "--untracked-files=all"]),
+      nativeBinary,
+    );
     report.lockfileSha256AtEnd = await hash("package-lock.json");
     report.bundleSha256AtEnd = await hash("out/extension.js");
     if (
