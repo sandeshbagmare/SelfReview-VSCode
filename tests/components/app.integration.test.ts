@@ -248,7 +248,13 @@ async function waitForReview(root: ParentNode): Promise<void> {
 async function waitForLoadedDocument(root: ParentNode): Promise<void> {
   await waitForReview(root);
   await expect.poll(() => root.querySelector('[role="alert"]')).toBeNull();
-  await expect.poll(() => root.textContent).toContain("after");
+  await expect
+    .poll(() =>
+      Array.from(root.querySelectorAll(".line code")).map((line) =>
+        line.textContent?.trim(),
+      ),
+    )
+    .toContain("after");
 }
 
 afterEach(async () => {
@@ -330,7 +336,7 @@ it("authors a comment on the selected changed line and renders the saved thread"
   );
   if (load?.textContent?.trim() === "Load file diff")
     await userEvent.click(load);
-  await expect.poll(() => root.textContent).toContain("after");
+  await waitForLoadedDocument(root);
 
   await userEvent.click(button(root, "Select new line 1"));
   await userEvent.click(button(root, "Add comment to selected line"));

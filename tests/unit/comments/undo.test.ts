@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it } from "vitest";
-import type { ReviewOperation } from "../../../src/shared/review";
+import type { ReviewOperation, ReviewThread } from "../../../src/shared/review";
 import { parseReviewSession } from "../../../src/store/schema";
 import {
   addOperation,
+  author,
   context,
+  document,
   fixture,
+  initialTime,
   laterTime,
   operationId,
   sessionId,
@@ -20,26 +23,37 @@ const setup = async () => {
   const first = value(await f.apply(addOperation, 0, 1));
   return { f, thread: first.session.threads[0]! };
 };
+const seededThread = (body: string, index: number): ReviewThread => ({
+  id: `40000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+  anchor: { kind: "review" },
+  severity: "minor",
+  tags: [],
+  status: "open",
+  comments: [
+    {
+      id: `50000000-0000-4000-8000-${String(index + 1).padStart(12, "0")}`,
+      author,
+      body,
+      createdAt: initialTime,
+    },
+  ],
+  createdAt: initialTime,
+  updatedAt: initialTime,
+});
 afterEach(async () => {
   await Promise.all(fixtures.splice(0).map((f) => f.cleanup()));
 });
 
 describe("host-memory undo and typed lifecycle history", () => {
   it("restores a root thread before the nearest surviving original successor when both immediate neighbours were deleted", async () => {
-    const f = await fixture();
+    const f = await fixture(
+      document({
+        threads: ["A", "B", "C", "D", "E"].map(seededThread),
+      }),
+    );
     fixtures.push(f);
     value(await f.store.load("repo"));
-    let snapshot = value(
-      await f.apply({ ...addOperation, body: "A" } as ReviewOperation, 0, 1),
-    );
-    for (const [i, body] of ["B", "C", "D", "E"].entries())
-      snapshot = value(
-        await f.apply(
-          { ...addOperation, body } as ReviewOperation,
-          snapshot.revision,
-          i + 2,
-        ),
-      );
+    let snapshot = value(await f.store.getSnapshot(sessionId));
     const original = snapshot.session.threads;
     const ids = new Map(
       original.map((thread) => [thread.comments[0]!.body, thread]),
