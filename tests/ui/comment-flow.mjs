@@ -108,6 +108,7 @@ export async function captureCommentFlow({
   storeFile,
   artifactDirectory,
   result,
+  recordStage,
 }) {
   assert(
     page &&
@@ -115,7 +116,8 @@ export async function captureCommentFlow({
       fixtureFile &&
       storeFile &&
       artifactDirectory &&
-      result?.actions,
+      result?.actions &&
+      typeof recordStage === "function",
   );
   await fs.mkdir(artifactDirectory, { recursive: true });
   await waitForReviewShell(frame);
@@ -177,28 +179,38 @@ export async function captureCommentFlow({
     path: path.join(artifactDirectory, "03-comment-posted.png"),
     scale: "css",
   });
+  await recordStage("comment-posted-and-persistence-verified");
 
   const detached = page.waitForEvent("framedetached", {
     predicate: (candidate) => candidate === frame,
     timeout: 20000,
   });
+  await recordStage("close-review-tab-focus-start");
   await page
     .getByRole("tab", { name: "SelfReview", exact: false })
     .first()
     .click();
+  await recordStage("close-review-keypress-start");
   await page.keyboard.press(`${modifier}+w`);
+  await recordStage("close-review-keypress-complete");
   await detached;
+  await recordStage("close-review-frame-detached");
 
   const attached = page.waitForEvent("frameattached", { timeout: 30000 });
+  await recordStage("reopen-review-command-start");
   await command(page, "SelfReview: Open Review");
+  await recordStage("reopen-review-command-complete");
   await attached;
+  await recordStage("reopen-review-frame-attached");
   let reopenedFrame = await findReviewFrame(page);
+  await recordStage("reopen-review-frame-found");
   await waitForReviewDiff(reopenedFrame);
   await assertCommentVisible(reopenedFrame, storeFile);
   await page.screenshot({
     path: path.join(artifactDirectory, "04-comment-after-reopen.png"),
     scale: "css",
   });
+  await recordStage("reopened-comment-and-persistence-verified");
 
   const reloaded = Promise.any([
     page.waitForEvent("framenavigated", {
@@ -210,8 +222,11 @@ export async function captureCommentFlow({
       timeout: 20000,
     }),
   ]);
+  await recordStage("reload-webviews-command-start");
   await command(page, "Developer: Reload Webviews");
+  await recordStage("reload-webviews-command-complete");
   await reloaded;
+  await recordStage("reload-webviews-frame-event");
   reopenedFrame = await findReviewFrame(page);
   await waitForReviewDiff(reopenedFrame);
   await assertCommentVisible(reopenedFrame, storeFile);
@@ -219,6 +234,7 @@ export async function captureCommentFlow({
     path: path.join(artifactDirectory, "05-comment-after-webview-reload.png"),
     scale: "css",
   });
+  await recordStage("reloaded-comment-and-persistence-verified");
 
   result.actions.push(
     "Refreshed the live review and selected the changed new-side line 1",

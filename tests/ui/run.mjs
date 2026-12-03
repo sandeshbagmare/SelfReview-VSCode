@@ -247,6 +247,20 @@ async function main() {
     featureVerification: false,
     publicationApproved: false,
   };
+  const progress = [];
+  const recordStage = async (stage) => {
+    progress.push({ stage, at: new Date().toISOString() });
+    await writeJson(path.join(directory, "progress.json"), {
+      kind: "ui-progress-not-test-result",
+      sourceCommit,
+      requestedVersion: options.version,
+      events: progress,
+      error: result.error,
+      featureVerification: false,
+      publicationApproved: false,
+    });
+    console.log(`[ui-stage] ${stage}`);
+  };
   let app,
     page,
     video,
@@ -259,7 +273,9 @@ async function main() {
         "",
         "UI verification requires a clean source checkout",
       );
+    await recordStage("resolve-vscode-start");
     const resolution = await resolveVSCode(options, repo);
+    await recordStage("resolve-vscode-complete");
     const executable = resolution.executablePath;
     result.resolution = {
       version: resolution.version,
@@ -304,6 +320,7 @@ async function main() {
       "window.titleBarStyle": "custom",
       "workbench.colorTheme": "Default Dark Modern",
     });
+    await recordStage("electron-launch-start");
     app = await _electron.launch({
       chromiumSandbox: true,
       env: fixtureEnvironment,
@@ -324,7 +341,9 @@ async function main() {
       },
       timeout: 60000,
     });
+    await recordStage("electron-launch-complete");
     page = await app.firstWindow({ timeout: 30000 });
+    await recordStage("first-window-ready");
     video = page.video();
     page.on("console", (message) => {
       if (["error", "warning"].includes(message.type()))
@@ -369,6 +388,7 @@ async function main() {
     tracing = true;
     await command(page, "SelfReview: Open Review");
     let frame = await connected(page, "01-connected", directory, result);
+    await recordStage("initial-review-connected");
     frame = await captureCommentFlow({
       page,
       frame,
@@ -376,6 +396,7 @@ async function main() {
       storeFile,
       artifactDirectory: path.join(directory, "comment-flow"),
       result,
+      recordStage,
     });
     frame = await connected(page, "03-reloaded", directory, result);
     result.actions.push(
@@ -435,34 +456,42 @@ async function main() {
     result.status = "passed";
   } catch (error) {
     result.error = String(error.stack || error);
+    await recordStage("failure-caught");
     if (page)
       try {
+        await recordStage("failure-screenshot-start");
         await page.screenshot({
           path: path.join(directory, "failure.png"),
           scale: "css",
         });
+        await recordStage("failure-screenshot-complete");
       } catch {
         /* The process may already have exited. */
       }
   } finally {
     if (tracing && app)
       try {
+        await recordStage("trace-stop-start");
         await app
           .context()
           .tracing.stop({ path: path.join(directory, "trace.zip") });
+        await recordStage("trace-stop-complete");
       } catch (error) {
         result.traceError = error.message;
         result.status = "failed";
       }
     if (app)
       try {
+        await recordStage("electron-close-start");
         await app.close();
+        await recordStage("electron-close-complete");
       } catch (error) {
         result.closeError = error.message;
         result.status = "failed";
       }
     if (video)
       try {
+        await recordStage("video-inspection-start");
         result.videoFile = path
           .relative(directory, await video.path())
           .split(path.sep)
@@ -472,6 +501,7 @@ async function main() {
           path.join(directory, result.videoFile),
           directory,
         );
+        await recordStage("video-inspection-complete");
       } catch (error) {
         result.videoError = String(error.stack || error);
         result.status = "failed";
