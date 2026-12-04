@@ -20,6 +20,7 @@ import type {
   NormalizedFilePatch,
 } from "../shared/diff";
 import type { DiffOptions, FileId, Oid, SnapshotId } from "../shared/git";
+import { isLocalReviewData } from "./reviewMetadata";
 import { checkSelectedRefs, type ScopeResolution } from "./scopes";
 import {
   oidPattern,
@@ -42,6 +43,7 @@ import {
 
 const FILE_LIMIT = 8 * 1024 * 1024;
 const CAPTURE_LIMIT = 64 * 1024 * 1024;
+const DIFF_PATH_LIMIT = 16 * 1024;
 export interface CapturedFile {
   readonly patch: Omit<NormalizedFilePatch, "patchText">;
   readonly patchBytes: Uint8Array;
@@ -68,6 +70,10 @@ interface RawFile {
   readonly newPath?: string;
   readonly status: DiffFileStatus;
 }
+interface DiffBatch {
+  readonly files: readonly RawFile[];
+  readonly paths: readonly string[];
+}
 const digest = (data: string | Uint8Array) =>
   createHash("sha256").update(data).digest("hex");
 const metadataFailure = () =>
@@ -89,16 +95,9 @@ function validPath(path: string): string {
     throw new GitReadFailure(failure("notAllowed", "git.unsupportedPath"));
   return path;
 }
-function isLocalReviewData(path: string): boolean {
-  return (
-    path === ".selfreview/review.json" ||
-    path === ".selfreview/comments.json" ||
-    path === ".selfreview/review.lock" ||
-    path.startsWith(".selfreview/recovery/") ||
-    path.startsWith(".selfreview/sessions/") ||
-    /^\.selfreview\/review\.json\.[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.tmp$/i.test(
-      path,
-    )
+function isReviewFile(file: RawFile): boolean {
+  return [file.oldPath, file.newPath].every(
+    (path) => path === undefined || !isLocalReviewData(path),
   );
 }
 function indexEntries(bytes: Uint8Array): Entry[] {
@@ -147,6 +146,78 @@ function rawFiles(bytes: Uint8Array): RawFile[] {
     });
   }
   return files;
+}
+function diffBatches(files: readonly RawFile[]): DiffBatch[] {
+  const roots = files.map((_, index) => index);
+  const root = (index: number): number => {
+    while (roots[index] !== index) {
+      roots[index] = roots[roots[index]!]!;
+      index = roots[index]!;
+    }
+    return index;
+  };
+  const owners = new Map<string, number>();
+  files.forEach((file, index) => {
+    for (const path of [file.oldPath, file.newPath]) {
+      if (path === undefined) continue;
+      const owner = owners.get(path);
+      if (owner !== undefined) roots[root(index)] = root(owner);
+      owners.set(path, index);
+    }
+  });
+  // A literal ancestor selects descendants too; keep their whole pairs together.
+  const selectors: { path: string; index: number }[] = [];
+  for (const [path, index] of owners) {
+    let slash = path.lastIndexOf("/");
+    while (slash >= 0) {
+      const owner = owners.get(path.slice(0, slash));
+      if (owner !== undefined) {
+        roots[root(index)] = root(owner);
+        break;
+      }
+      slash = path.lastIndexOf("/", slash - 1);
+    }
+    if (slash < 0) selectors.push({ path, index });
+  }
+  const groups = new Map<number, { indices: number[]; paths: string[] }>();
+  files.forEach((_, index) => {
+    const key = root(index);
+    if (!groups.has(key)) groups.set(key, { indices: [], paths: [] });
+    groups.get(key)!.indices.push(index);
+  });
+  for (const { path, index } of selectors)
+    groups.get(root(index))!.paths.push(path);
+  const batches: DiffBatch[] = [];
+  let indices: number[] = [],
+    paths: string[] = [],
+    size = 0;
+  const flush = () => {
+    if (!indices.length) return;
+    batches.push({
+      files: indices
+        .sort((left, right) => left - right)
+        .map((index) => files[index]!),
+      paths,
+    });
+    indices = [];
+    paths = [];
+    size = 0;
+  };
+  for (const group of groups.values()) {
+    // Bound UTF-8 bytes and worst-case Windows quoting, leaving runner headroom.
+    const length = group.paths.reduce(
+      (sum, path) => sum + 2 * Buffer.byteLength(path) + 4,
+      0,
+    );
+    if (length > DIFF_PATH_LIMIT)
+      throw new GitReadFailure(failure("notAllowed", "git.unsupportedPath"));
+    if (size + length > DIFF_PATH_LIMIT) flush();
+    for (const index of group.indices) indices.push(index);
+    paths.push(...group.paths);
+    size += length;
+  }
+  flush();
+  return batches;
 }
 function numstats(bytes: Uint8Array, files: readonly RawFile[]) {
   const records = nul(bytes),
@@ -560,39 +631,54 @@ export async function captureSnapshot(
     root = repo.root;
   const scope = Object.freeze({ ...resolution.resolved.scope });
   const mutable = scope.kind === "working" || scope.kind === "staged";
-  const [head, initialIndex, configResult, entryResult, untrackedResult] =
-    await readTogether([
-      readHead(runner, root, signal),
-      mutable
-        ? optionalRead(repo.indexPath, (modified) => {
-            indexTime = new Date(Math.floor(modified / 1000) * 1000);
-          })
-        : Promise.resolve(Buffer.alloc(0)),
-      runGit(
-        runner,
-        root,
-        "config",
-        ["--null", "--list", "--show-origin", "--show-scope"],
-        signal,
-      ),
-      mutable
-        ? runGit(runner, root, "ls-files", ["--stage", "-z"], signal)
-        : Promise.resolve(undefined),
-      scope.kind === "working"
-        ? runGit(
-            runner,
-            root,
-            "ls-files",
-            ["--others", "--exclude-standard", "-z"],
-            signal,
-          )
-        : Promise.resolve(undefined),
-    ]);
+  const [
+    head,
+    initialIndex,
+    configResult,
+    entryResult,
+    untrackedResult,
+    deletedResult,
+  ] = await readTogether([
+    readHead(runner, root, signal),
+    mutable
+      ? optionalRead(repo.indexPath, (modified) => {
+          indexTime = new Date(Math.floor(modified / 1000) * 1000);
+        })
+      : Promise.resolve(Buffer.alloc(0)),
+    runGit(
+      runner,
+      root,
+      "config",
+      ["--null", "--list", "--show-origin", "--show-scope"],
+      signal,
+    ),
+    mutable
+      ? runGit(runner, root, "ls-files", ["--stage", "-z"], signal)
+      : Promise.resolve(undefined),
+    scope.kind === "working"
+      ? runGit(
+          runner,
+          root,
+          "ls-files",
+          ["--others", "--exclude-standard", "-z"],
+          signal,
+        )
+      : Promise.resolve(undefined),
+    scope.kind === "working"
+      ? runGit(runner, root, "ls-files", ["--deleted", "-z"], signal)
+      : Promise.resolve(undefined),
+  ]);
   if (scope.kind === "staged" && resolution.resolved.baseOid !== (head ?? null))
     throw new GitReadFailure(failure("staleSnapshot", "git.scopeMoved", true));
   const initialConfig = configResult.stdout;
   const originalEntries = entryResult?.stdout ?? Buffer.alloc(0);
-  const entries = indexEntries(originalEntries);
+  const entries = indexEntries(originalEntries).filter(
+    (entry) => !isLocalReviewData(entry.path),
+  );
+  // Retain deletion names for native rename detection, never private worktree bodies.
+  const missingPrivatePaths = deletedResult
+    ? nul(deletedResult.stdout).map(validPath).filter(isLocalReviewData)
+    : [];
   const untracked = untrackedResult
     ? nul(untrackedResult.stdout)
         .map(validPath)
@@ -624,7 +710,9 @@ export async function captureSnapshot(
                         signal,
                       )
                     ).stdout,
-                  ).map(validPath),
+                  )
+                    .map(validPath)
+                    .filter((path) => !isLocalReviewData(path)),
                 ),
             )
           ).flat(),
@@ -713,11 +801,12 @@ export async function captureSnapshot(
         tip = indexTree;
       } else {
         base = indexTree;
-        if (beforeRaw!.removals.length)
+        const removals = [...beforeRaw!.removals, ...missingPrivatePaths];
+        if (removals.length)
           await run(
             "update-index",
             ["--force-remove", "-z", "--stdin"],
-            copyBytes(beforeRaw!.removals.join("\0") + "\0"),
+            copyBytes(removals.join("\0") + "\0"),
           );
         // Preserve a conservative original timestamp so Git rechecks racy copied stat entries without changing flags.
         if (indexTime) await utimes(indexPath, indexTime, indexTime);
@@ -750,7 +839,41 @@ export async function captureSnapshot(
       tip,
       "--",
     ];
-    const readDiff = async (ignoreWhitespace = false) => {
+    // Select whole rename pairs before requesting any patch or blob payload.
+    const comparison = rawFiles(
+      (await run("diff", ["--raw", "--no-abbrev", "-z", ...diffArgs])).stdout,
+    );
+    const reviewFiles = comparison.filter(isReviewFile);
+    const excluded = comparison.filter((file) => !isReviewFile(file));
+    if (excluded.length) {
+      const selectedPaths = new Set(
+        reviewFiles
+          .flatMap((file) => [file.oldPath, file.newPath])
+          .filter((path): path is string => path !== undefined),
+      );
+      // Literal Git pathspecs also select descendants of a deleted file path.
+      for (const file of excluded)
+        for (let path of [file.oldPath, file.newPath])
+          while (path !== undefined) {
+            if (selectedPaths.has(path))
+              throw new GitReadFailure(
+                failure("notAllowed", "git.unsupportedPath"),
+              );
+            const slash = path.lastIndexOf("/");
+            path = slash < 0 ? undefined : path.slice(0, slash);
+          }
+    }
+    const batches = excluded.length
+      ? diffBatches(reviewFiles)
+      : [{ files: reviewFiles, paths: [] }];
+    const key = (file: RawFile) => JSON.stringify([file.oldPath, file.newPath]);
+    const readDiff = async (batch: DiffBatch, ignoreWhitespace = false) => {
+      if (!batch.files.length)
+        return {
+          raw: [] as RawFile[],
+          stats: [] as ReturnType<typeof numstats>,
+          hunks: [] as Uint8Array[],
+        };
       const combined = copyBytes(
         (
           await run("diff", [
@@ -762,15 +885,18 @@ export async function captureSnapshot(
             "--unified=3",
             ...(ignoreWhitespace ? ["--ignore-all-space"] : []),
             ...diffArgs,
+            ...batch.paths,
           ])
         ).stdout,
       );
-      if (!combined.length || (combined.length === 1 && combined[0] === 0))
+      if (!combined.length || (combined.length === 1 && combined[0] === 0)) {
+        if (!ignoreWhitespace) throw metadataFailure();
         return {
           raw: [] as RawFile[],
           stats: [] as ReturnType<typeof numstats>,
           hunks: [] as Uint8Array[],
         };
+      }
       const boundary = combined.indexOf(copyBytes(new Uint8Array([0, 0])));
       if (boundary < 0) throw metadataFailure();
       const records = nul(combined.subarray(0, boundary + 1));
@@ -782,18 +908,65 @@ export async function captureSnapshot(
       const encodeRecords = (values: readonly string[]) =>
         copyBytes(values.length ? values.join("\0") + "\0" : "");
       const raw = rawFiles(encodeRecords(records.slice(0, rawEnd)));
+      const expected = new Set(batch.files.map((file) => JSON.stringify(file)));
+      if (
+        raw.some(
+          (file) => !isReviewFile(file) || !expected.has(JSON.stringify(file)),
+        ) ||
+        (!ignoreWhitespace &&
+          JSON.stringify(raw) !== JSON.stringify(batch.files))
+      )
+        throw metadataFailure();
       return {
         raw,
         stats: numstats(encodeRecords(records.slice(rawEnd)), raw),
         hunks: patches(combined.subarray(boundary + 2), raw.length),
       };
     };
-    const ordinary = await readDiff();
+    const readBatches = async (ignoreWhitespace = false) => {
+      if (!excluded.length) return readDiff(batches[0]!, ignoreWhitespace);
+      const captured = new Map<
+        string,
+        { stat: ReturnType<typeof numstats>[number]; hunk: Uint8Array }
+      >();
+      for (const batch of batches) {
+        if (excluded.length && !ignoreWhitespace) {
+          const preflight = rawFiles(
+            (
+              await run("diff", [
+                "--raw",
+                "--no-abbrev",
+                "-z",
+                ...diffArgs,
+                ...batch.paths,
+              ])
+            ).stdout,
+          );
+          if (JSON.stringify(preflight) !== JSON.stringify(batch.files))
+            throw metadataFailure();
+        }
+        const part = await readDiff(batch, ignoreWhitespace);
+        part.raw.forEach((file, index) => {
+          const id = key(file);
+          if (captured.has(id)) throw metadataFailure();
+          captured.set(id, {
+            stat: part.stats[index]!,
+            hunk: part.hunks[index]!,
+          });
+        });
+      }
+      const raw = reviewFiles.filter((file) => captured.has(key(file)));
+      return {
+        raw,
+        stats: raw.map((file) => captured.get(key(file))!.stat),
+        hunks: raw.map((file) => captured.get(key(file))!.hunk),
+      };
+    };
+    const ordinary = await readBatches();
     const { raw } = ordinary;
     const presentation = options.ignoreWhitespace
-      ? await readDiff(true)
+      ? await readBatches(true)
       : ordinary;
-    const key = (file: RawFile) => JSON.stringify([file.oldPath, file.newPath]);
     const visible = new Map(
       presentation.raw.map((file, index) => [key(file), index]),
     );
@@ -821,6 +994,7 @@ export async function captureSnapshot(
       finalConfig,
       finalAttributes,
       finalUntracked,
+      finalDeleted,
     ] = await readTogether([
       readHead(runner, root, signal),
       mutable ? optionalRead(repo.indexPath) : Promise.resolve(Buffer.alloc(0)),
@@ -844,6 +1018,9 @@ export async function captureSnapshot(
             signal,
           )
         : Promise.resolve(undefined),
+      beforeRaw
+        ? runGit(runner, root, "ls-files", ["--deleted", "-z"], signal)
+        : Promise.resolve(undefined),
     ]);
     if (
       head !== finalHead ||
@@ -866,6 +1043,10 @@ export async function captureSnapshot(
         ]),
       ].sort();
       if (
+        JSON.stringify(missingPrivatePaths) !==
+          JSON.stringify(
+            nul(finalDeleted!.stdout).map(validPath).filter(isLocalReviewData),
+          ) ||
         JSON.stringify(paths) !== JSON.stringify(afterPaths) ||
         beforeRaw.digest !==
           (
@@ -984,6 +1165,7 @@ export async function captureSnapshot(
           config: digest(initialConfig),
           attributes: digest(effectiveAttributes),
           raw: beforeRaw?.digest,
+          missingPrivatePaths: deletedResult ? missingPrivatePaths : undefined,
         }),
       ),
     });

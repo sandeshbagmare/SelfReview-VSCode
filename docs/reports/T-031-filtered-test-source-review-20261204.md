@@ -1,0 +1,10 @@
+# T-031 filtered regressions: independent test-source review
+
+2026-12-04. **PASS for the three new test sources only; execution pending.** Reviewed all 451 lines of `tests/unit/git/reviewMetadataBatching.test.ts`, SHA-256 `9dd7472ab4dc96d0f3a4d1ca31458cedd963a75c05bdf43c31ffe49846b5f68e`, the author handoff, existing real-Git fixture, and the current capture publication/ID boundary. Reviewer did not author the tests or production logic.
+
+- The 80 literal long-path changes force multiple filtered requests. A separately required actual native R100 and file-to-directory child straddle the global order. Assertions check all 82 ordinary records, per-file counts, exact selected bodies/hunks, paired/ancestor selectors and real index/ignore/private-byte preservation; no empty-success/refusal branch is accepted.
+- Whitespace/binary/edited-rename coverage requires normal API success, complete canonical files and exact old/new text, while checking only presentation is suppressed. The native rename precondition is independent of the production parser. Binary content refusal does not substitute for the successful canonical document.
+- Freshness injection exclusively recreates the owned private anchor before forwarding the second real deletion query. It requires the actual query transition and raw R100, typed stale failure, no result value/new IDs and preserved ordinary/index/ignore bytes. No Git result, exception, identity or content is synthesized.
+- The fixture cleans only after normal completion plus a final test-signal check; action failure/abort retains the root. Creation/cleanup failures remain errors, not behavioral evidence. No original tests, fixtures, budgets, timeouts, retries or coverage settings changed. Public test data and controlled ASCII names avoid parsing user paths as an oracle.
+
+No concrete source must-fix found. First execution and fresh type/lint/format gates remain required. Passing these tests will not establish every rename topology, platform, performance, native Store or product gate. Original failed evidence remains controlling for its own scope; release remains **No-go**.

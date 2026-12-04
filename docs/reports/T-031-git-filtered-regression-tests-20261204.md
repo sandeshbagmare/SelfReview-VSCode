@@ -1,0 +1,20 @@
+# T-031 filtered Git regressions: test-author handoff
+
+Date: 2026-12-04. **Three new regression cases authored; unexecuted and not yet independently reviewed. No acceptance or new RED/GREEN claim.**
+
+## Scope and plan/oracles
+
+- Own only new `tests/unit/git/reviewMetadataBatching.test.ts` and this report in `T-031-store-metadata-20261204`, branch `feature/T-031-store-metadata-20261204`, supplied HEAD `83d8f22998e920f09cfb0b005a3e0b7fec439ab3`.
+- Target production `src/git/diffSnapshot.ts` SHA-256: `cd38e6f30b63bc283b2011e5b5683b8c0786a15f9058d07f883f54ea5cb40892`. Read the existing format-verification receipt: formatting-only successor of reviewed `93f7023f…`, normalized JavaScript equal; not behavioral acceptance. No production edit is owned here.
+- New test SHA-256: `9dd7472ab4dc96d0f3a4d1ca31458cedd963a75c05bdf43c31ffe49846b5f68e`. Read-only rehash of all **319** recorded inputs from `04-git-metadata-pairbatch-green-01` finds no current drift; its before/after manifests are identical. The new files are not part of that earlier run.
+- Case 1: 80 ordinary 120-character paths and a literal independently required R100 rename from `a-rename.txt` to `z-renamed.txt`, with the old file replaced by directory child `a-rename.txt/child.txt`. Require actual Git's child-first/rename-last global metadata and all 82 ordinary records; the grouped pair straddles the other files, exposing wrong batch concatenation. The unchanged real-runner forwarding observes at least two bounded successful patch requests and whole rename/ancestor selection. Require per-file counts, distinct selected captured bodies/literal hunks, rename sides, child hunk and index/ordinary/ignore/private-byte preservation.
+- Case 2: changed private anchor forces filtering; whitespace-only and semantic ordinary changes, an independently required edited native rename, and tiny binary modification. Require normal API success and all four canonical files, exact captured old/new text, correct per-file statistics/hunks, whitespace-only empty presentation, binary text refusal and preservation controls.
+- Case 3: actual unstaged private-to-ordinary move. Immediately before forwarding the second actual `ls-files --deleted`, exclusively recreate the missing owned anchor from its exact seed. Require fault hit, genuine R100 raw observation, actual deleted-name transition, typed staleSnapshot with no result value/new capture IDs, and exact real-index/ordinary/ignore/recreated-private bytes. No Git result or error is synthesized.
+
+## Limits and handoff
+
+- Uses the existing isolated fixture and default ProcessGitRunner limits, the test signal and unchanged 5000-ms test budget. No hooks, skips, retries, timeout/config/coverage changes or new framework. The boundary-style helper retains the owned root on action failure/abort and cleans only after normal successful completion; fixture-creation/cleanup faults are not behavioral passes or guaranteed complete retained trees.
+- These tests catch split/reordered batch results, wrong stat/hunk attachment, lost canonical whitespace/binary records and omitted final private-deletion freshness. All data expectations are literals or separate actual Git metadata, not imported production parsers/classifiers. Performance, cross-platform behavior and all other privacy schedules remain unproven.
+- No tests, typechecks, lint, formatting, build, npm/native/CI execution, Git mutation or delegation was performed. No old test, fixture, source, report, board, config, dependency or ref was changed. The original 7+19+2 locked tests remain independent.
+- Existing coordinator evidence remains bounded: the supplied 28/28 GREEN does not include this new file; full unit remains **696/731 with 35 failures in seven files**, not full GREEN and not waived. Neither the prior source review nor format/static receipts accept these new tests.
+- Coordinator owns independent test-source review and first execution. No manufactured RED is claimed for already implemented behavior. After final file readback, test-author ownership/freeze is released; Store activation and product/release acceptance remain blocked on their separate gates.
