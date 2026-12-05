@@ -26,7 +26,14 @@ static volatile unsigned char *active;
 static void fatal(void) __attribute__((noreturn));
 static void fatal(void) {
   static const char message[] = "SETUP: native allocation tracer failed\n";
-  (void)write(STDERR_FILENO, message, sizeof(message) - 1);
+  size_t sent = 0;
+  while (sent < sizeof(message) - 1) {
+    const ssize_t count = write(STDERR_FILENO, message + sent,
+        sizeof(message) - 1 - sent);
+    if (count < 0 && errno == EINTR) continue;
+    if (count <= 0) break;
+    sent += (size_t)count;
+  }
   _exit(86);
 }
 
