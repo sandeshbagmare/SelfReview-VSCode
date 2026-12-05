@@ -1,0 +1,71 @@
+name: Native read resource prerequisite
+
+on:
+  push:
+    branches: [feature/T-029-read-resource-20261205]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  actual-native-allocation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      CC: gcc
+      CXX: g++
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24.22.3
+          cache: npm
+      - name: Pin npm and record installed toolchain
+        run: |
+          set -euo pipefail
+          mkdir -p .test-out/native-read-resource
+          npm install --global npm@11.20.0
+          {
+            node --version
+            npm --version
+            gcc --version
+            g++ --version
+            ldd --version
+          } | tee .test-out/native-read-resource/toolchain.log
+          node tests/native-read-resource/probe.cjs prepare
+      - name: Install unchanged lockfile
+        run: |
+          set -euo pipefail
+          npm ci --no-fund 2>&1 | tee .test-out/native-read-resource/npm-ci.log
+      - name: Compile unchanged actual addon with the existing build script
+        run: |
+          set -euo pipefail
+          npm run build:native 2>&1 | tee .test-out/native-read-resource/native-build.log
+      - name: Check only new harness sources and compile test interposer
+        run: |
+          set -euo pipefail
+          node --check tests/native-read-resource/probe.cjs
+          node --check tests/native-read-resource/read-child.cjs
+          {
+            gcc -std=gnu11 -Wall -Wextra -Werror -fsyntax-only tests/native-read-resource/allocator-trace.c
+            gcc -std=gnu11 -Wall -Wextra -Werror -O2 -fPIC -fno-builtin-malloc -fno-omit-frame-pointer -shared -Wl,-z,defs tests/native-read-resource/allocator-trace.c -ldl -o .test-out/native-read-resource/allocator-trace.so
+          } 2>&1 | tee .test-out/native-read-resource/interposer-build.log
+      - name: Positive control then fixed tiny-read allocation oracle
+        run: node tests/native-read-resource/probe.cjs run
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: native-read-resource-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            .test-out/native-read-resource/
+            native/store-cleanup/build/Release/store_cleanup.node
+            native/prebuilds/linux-x64/store_cleanup.node
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14
