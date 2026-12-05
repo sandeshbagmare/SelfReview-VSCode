@@ -16,6 +16,8 @@ const cases = [
   "invalid-leaves",
   "authority",
   "parent-replacement",
+  "read-lineage-depth10-benign",
+  "read-lineage-depth10-substitution",
 ] as const;
 type OperationCase = (typeof cases)[number];
 type Files = Record<string, string>;
@@ -44,6 +46,15 @@ function initialFiles(name: OperationCase): Files {
     files["work/source.bin"] = "Move source\n";
   if (name === "parent-replacement")
     files["work/branch/retained.bin"] = "Retained original\n";
+  if (
+    name === "read-lineage-depth10-benign" ||
+    name === "read-lineage-depth10-substitution"
+  ) {
+    files["work/d-01/d-02/d-03/d-04/d-05/sentinel.bin"] = "Original ancestor\n";
+    files[
+      "work/d-01/d-02/d-03/d-04/d-05/d-06/d-07/d-08/d-09/d-10/retained.bin"
+    ] = "Depth-ten original\n";
+  }
   return files;
 }
 
@@ -65,6 +76,11 @@ function expectedFiles(name: OperationCase): Files {
     files["captured/confined.bin"] = "Confined write\n";
     files["captured/branch/sentinel.bin"] = "Replacement branch\n";
     files["work/replacement.bin"] = "Replacement root\n";
+  }
+  if (name === "read-lineage-depth10-substitution") {
+    files["work/replacement-d-05/sentinel.bin"] = "Replacement ancestor\n";
+    files["work/replacement-d-05/d-06/d-07/d-08/d-09/d-10/retained.bin"] =
+      "Replacement leaf\n";
   }
   return files;
 }
@@ -268,6 +284,29 @@ async function runCase(name: OperationCase) {
     } catch {
       throw new Error(`[PROTOCOL: malformed result] ${diagnostic()}`);
     }
+    if (
+      name === "read-lineage-depth10-substitution" &&
+      record(result) &&
+      result.kind === "failure" &&
+      result.phase === "fixture"
+    ) {
+      const actorState = await snapshot(fixture);
+      await fs.writeFile(
+        join(directory, "lineage-setup.json"),
+        JSON.stringify({ before, after: actorState }),
+      );
+      if (
+        typeof result.message === "string" &&
+        result.message.startsWith("Error: [LINEAGE ACTOR: initial rename]")
+      )
+        expect(
+          actorState,
+          `[SETUP BLOCK: refused ancestor rename changed physical state] ${diagnostic()}`,
+        ).toEqual(before);
+      throw new Error(
+        `[SETUP BLOCK: ancestor actor incomplete, not native RED/GREEN] ${diagnostic()}`,
+      );
+    }
     if (record(result) && result.kind === "failure") {
       const category =
         result.phase === "behavior"
@@ -308,6 +347,16 @@ async function runCase(name: OperationCase) {
         : [
             ...before.directories,
             ...(name === "observed-directories" ? ["work/created"] : []),
+            ...(name === "read-lineage-depth10-substitution"
+              ? [
+                  "work/replacement-d-05",
+                  "work/replacement-d-05/d-06",
+                  "work/replacement-d-05/d-06/d-07",
+                  "work/replacement-d-05/d-06/d-07/d-08",
+                  "work/replacement-d-05/d-06/d-07/d-08/d-09",
+                  "work/replacement-d-05/d-06/d-07/d-08/d-09/d-10",
+                ]
+              : []),
           ];
     expect(after.directories).toEqual(directories.sort());
     for (const [path, identity] of Object.entries(before.identities)) {
@@ -322,6 +371,20 @@ async function runCase(name: OperationCase) {
             : path;
       expect(after.identities[finalPath], `retained identity: ${path}`).toEqual(
         identity,
+      );
+    }
+    if (name === "read-lineage-depth10-substitution") {
+      expect(after.identities["work/replacement-d-05"]).not.toEqual(
+        before.identities["work/d-01/d-02/d-03/d-04/d-05"],
+      );
+      expect(
+        after.identities[
+          "work/replacement-d-05/d-06/d-07/d-08/d-09/d-10/retained.bin"
+        ],
+      ).not.toEqual(
+        before.identities[
+          "work/d-01/d-02/d-03/d-04/d-05/d-06/d-07/d-08/d-09/d-10/retained.bin"
+        ],
       );
     }
     passed = true;

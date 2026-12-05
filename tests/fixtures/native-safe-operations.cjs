@@ -78,6 +78,80 @@ function fixtureChange(action) {
   return result;
 }
 
+function depthTenReadLineage(safe, work, substitute) {
+  const route = Array.from(
+    { length: 10 },
+    (_, index) => `d-${String(index + 1).padStart(2, "0")}`,
+  );
+  let directory = safe;
+  let path = work;
+  for (const leaf of route) {
+    path = join(path, leaf);
+    directory = openChild(directory, leaf, path);
+  }
+  const filePath = join(path, "retained.bin");
+  const originalFile = statIdentity(filePath);
+  const retained = readAt(
+    directory,
+    "retained.bin",
+    filePath,
+    "Depth-ten original\n",
+  );
+  if (substitute) {
+    const ancestor = join(work, ...route.slice(0, 5));
+    const detached = join(work, "detached-d-05");
+    const replacement = join(work, "replacement-d-05");
+    const originalAncestor = statIdentity(ancestor);
+    fixtureChange(() => {
+      assert.equal(fs.existsSync(detached), false);
+      assert.equal(fs.existsSync(replacement), false);
+      try {
+        fs.renameSync(ancestor, detached);
+      } catch (error) {
+        throw new Error(
+          `[LINEAGE ACTOR: initial rename] code=${String(error?.code)}; ${String(error)}`,
+        );
+      }
+      fs.mkdirSync(join(ancestor, ...route.slice(5)), { recursive: true });
+      fs.writeFileSync(
+        join(ancestor, "sentinel.bin"),
+        "Replacement ancestor\n",
+        { flag: "wx" },
+      );
+      fs.writeFileSync(
+        join(ancestor, ...route.slice(5), "retained.bin"),
+        "Replacement leaf\n",
+        { flag: "wx" },
+      );
+      assert.deepEqual(statIdentity(detached), originalAncestor);
+      assert.notDeepEqual(statIdentity(ancestor), originalAncestor);
+      assert.deepEqual(
+        statIdentity(join(detached, ...route.slice(5), "retained.bin")),
+        originalFile,
+      );
+    });
+    nativeError(
+      () => track(directory.readNoFollow("retained.bin", 64).file),
+      "readNoFollow",
+      "ESTALE",
+    );
+    nativeError(() => retained.read(64), "read", "ESTALE");
+    fixtureChange(() => {
+      assert.equal(fs.existsSync(replacement), false);
+      fs.renameSync(ancestor, replacement);
+      fs.renameSync(detached, ancestor);
+      assert.deepEqual(statIdentity(ancestor), originalAncestor);
+      assert.equal(fs.existsSync(detached), false);
+    });
+  }
+  readAt(directory, "retained.bin", filePath, "Depth-ten original\n");
+  // Native reads have no Store uncertainty latch; restoration is not Store recovery.
+  assert.deepEqual(retained.read(64), {
+    identity: originalFile,
+    bytes: Buffer.from("Depth-ten original\n"),
+  });
+}
+
 const operations = {
   "exclusive-io"(safe, work) {
     const path = join(work, "owned.bin");
@@ -334,6 +408,14 @@ const operations = {
       fs.readFileSync(join(captured, "branch", "sentinel.bin"), "utf8"),
       "Replacement branch\n",
     );
+  },
+
+  "read-lineage-depth10-benign"(safe, work) {
+    depthTenReadLineage(safe, work, false);
+  },
+
+  "read-lineage-depth10-substitution"(safe, work) {
+    depthTenReadLineage(safe, work, true);
   },
 };
 
