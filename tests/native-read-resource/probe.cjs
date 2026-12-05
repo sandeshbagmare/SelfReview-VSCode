@@ -6,7 +6,7 @@ const { execFileSync, spawnSync } = require("node:child_process");
 
 const root = path.resolve(__dirname, "../..");
 const evidence = path.join(root, ".test-out/native-read-resource");
-const baseline = "d31d8c72bb6e834b2042f9e04cb9fcc9db2c181e";
+const baseline = "cb8af4b023c8d4d0437c675d518bffa3218725c7";
 const source = "native/store-cleanup/store_cleanup.cc";
 const nativeFile = path.join(
   root,
@@ -50,7 +50,7 @@ function pins() {
   const nativeBytes = fs.readFileSync(path.join(root, source));
   assert.equal(
     digest(Buffer.from(nativeBytes.toString("utf8").replace(/\r\n/g, "\n"))),
-    "5da7fe18baabff0e36b2f64fa01c7441a52850ce4a74cb0f5ebd66d2678fc1e9",
+    "29efd26c1bcd593d46a1f1468fd3e32c29aa092a7ff00f6341ace0b98c05c933",
   );
   for (const [name, expected] of Object.entries({
     "src/store/nativeSafeWrites.ts":
@@ -68,9 +68,9 @@ function pins() {
   return {
     rawSourceSha256: digest(nativeBytes),
     lfSourceSha256:
-      "5da7fe18baabff0e36b2f64fa01c7441a52850ce4a74cb0f5ebd66d2678fc1e9",
+      "29efd26c1bcd593d46a1f1468fd3e32c29aa092a7ff00f6341ace0b98c05c933",
     windowsRawSourceSha256:
-      "59e662982d821ed98b221fb0eafe99c8bebffb9902a532519a184f1a35da3d50",
+      "f94bc1449fcc3076109efe1d12f16da5744ffc05d39a403bc50a4e2f2d5c2fd6",
   };
 }
 
@@ -80,7 +80,7 @@ function prepare() {
   assert.equal(process.arch, "x64");
   assert.equal(
     git("branch", "--show-current"),
-    "feature/T-029-read-resource-20261205",
+    "feature/T-029-tiny-read-20261205",
   );
   if (process.env.GITHUB_SHA)
     assert.equal(git("rev-parse", "HEAD"), process.env.GITHUB_SHA);
@@ -94,17 +94,18 @@ function prepare() {
   )
     .split("\0")
     .filter(Boolean);
+  const allowedChanges = new Map([
+    ["native/store-cleanup/store_cleanup.cc", "M"],
+    ["tests/native-read-resource/probe.cjs", "M"],
+    [".github/workflows/native-read-resource.yml", "M"],
+    ["docs/reports/T-029-read-resource-test-packet-20261205.md", "M"],
+    ["docs/reports/T-029-tiny-read-allocation-20261205.md", "A"],
+  ]);
   for (let index = 0; index < changes.length; index += 2) {
     assert.equal(
       changes[index],
-      "A",
-      "This packet must not modify an existing input",
-    );
-    const name = changes[index + 1];
-    assert(
-      name.startsWith("tests/native-read-resource/") ||
-        name === ".github/workflows/native-read-resource.yml" ||
-        name === "docs/reports/T-029-read-resource-test-packet-20261205.md",
+      allowedChanges.get(changes[index + 1]),
+      "Unexpected candidate path/status",
     );
   }
   assert.equal(
@@ -118,7 +119,7 @@ function prepare() {
   assert.equal(npm, "11.20.0");
   json("inputs-before.json", inputs());
   json("prepare.json", {
-    kind: "testOnlyNativeReadResource",
+    kind: "tinyReadCandidateNativeResource",
     baseline,
     commit: git("rev-parse", "HEAD"),
     tree: git("rev-parse", "HEAD^{tree}"),

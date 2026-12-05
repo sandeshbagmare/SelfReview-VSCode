@@ -2,7 +2,7 @@ name: Native read resource prerequisite
 
 on:
   push:
-    branches: [feature/T-029-read-resource-20261205]
+    branches: [feature/T-029-tiny-read-20261205]
   workflow_dispatch:
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
         run: |
           set -euo pipefail
           npm ci --no-fund 2>&1 | tee .test-out/native-read-resource/npm-ci.log
-      - name: Compile unchanged actual addon with the existing build script
+      - name: Compile current candidate addon with the existing build script
         run: |
           set -euo pipefail
           npm run build:native 2>&1 | tee .test-out/native-read-resource/native-build.log

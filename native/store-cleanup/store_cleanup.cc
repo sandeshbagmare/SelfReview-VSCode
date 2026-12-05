@@ -847,7 +847,7 @@ class SafeHandle : public Napi::ObjectWrap<SafeHandle> {
   Napi::Object readSnapshot(Napi::Env env, size_t limit) {
     const HandleInfo before = fileInfo(env, "read");
     if (before.size > limit) safeError(env, "EFBIG", "read");
-    std::vector<uint8_t> bytes(limit + 1);
+    std::vector<uint8_t> bytes(static_cast<size_t>(before.size) + 1);
     size_t total = 0;
 #ifdef _WIN32
     LARGE_INTEGER zero{};
@@ -872,7 +872,7 @@ class SafeHandle : public Napi::ObjectWrap<SafeHandle> {
       total += static_cast<size_t>(count);
     }
     const HandleInfo after = fileInfo(env, "read");
-    if (total > limit) safeError(env, "EFBIG", "read");
+    if (total > limit || after.size > limit) safeError(env, "EFBIG", "read");
     if (before.size != after.size || after.size != total || before.modified != after.modified || before.changed != after.changed)
       safeError(env, "ESTALE", "read");
     Napi::Object result = Napi::Object::New(env);
