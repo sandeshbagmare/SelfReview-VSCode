@@ -120,7 +120,7 @@
   },
   "overrides": {
     "@vscode/vsce": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.10"
     },
     "tar": "8.1.0"
   },
