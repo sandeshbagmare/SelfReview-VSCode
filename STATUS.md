@@ -1,10 +1,16 @@
 # STATUS
 
-Updated: 2026-12-04 by Manager
+Updated: 2026-12-05 by Manager
 
 ## Summary
 
-### Current safe-write checkpoint — December 4, 2026
+### Current continuation — December 5, 2026
+
+Release remains **No-go**. Independent review clears the one-condition case-alias correction; actual staging, post-effect uncertainty, failed-observation and alias regressions pass. Combined execution is **19/22**, not a green suite: contention exceeds its unchanged five-second budget and two rows have a test-context harness error. A separately reviewed one-token harness correction then passes those **2/2** cases. The additional ES2021 test error is now repaired and independently reviewed; the next typecheck reproduces exactly **55 legacy diagnostics / 11 paths**, with Svelte not reached. Production build passes. Two controller fixtures receive reviewed root-bound constructor/restart wiring, but actual runtime is **1/5**, with four unchanged five-second failures; all new roots remain retained. Native cost profiling records initialization/comment/load at **2867/4386/1830 ms** in one diagnostic fixture, not test acceptance. No earlier failure or deadline is waived.
+
+Reviewed Git privacy commit `f69b557` is integrated locally as `e837e84` into the isolated, dirty/unaccepted T-030 candidate, not main or production activation. The first local Git check remains interrupted/unknown; its single background continuation passes **114/114**, including privacy and the unchanged two-second capture assertion, without input drift or changed deadlines. The owner [permits a native confirmation](docs/reports/T-030-owner-recovery-confirmation-decision-20261205.md) only from explicit Open Review for an inspected interrupted save. The exact 137-line bounded recovery design subsequently receives independent implementation-ready **design PASS**; decoder/transition REDs precede any implementation, and no automatic recovery, source acceptance or activation is implied. Original native/parent schedules, fixture migration, trusted recovery and full product/platform gates remain open; no scoped feature is newly Verified and no PR/tag/package/publication is authorized. See [exact results and interruption boundary](docs/reports/T-030-focused-runtime-followup-20261205.md). At most two bounded assignments run; a reliable release ETA remains unavailable.
+
+### Earlier safe-write checkpoint — December 4, 2026
 
 Release remains **No-go**. Getter correction `1b83eb3`, tested at `a7b0d75` in terminal-failed CI **47210238394**, has all four unchanged receiver cases passing in every cell: **24/24 Node-unit cases plus 24/24 coverage repetitions**, with exact source/binary markers and raw logs. First six-operation CI **47221239637** at `ef3252d` is now terminal-failed: new cases pass **34/36 unit and 34/36 coverage**; all POSIX cases pass, while Windows parent replacement remains a checked **fixture failure**, not native RED/GREEN. A measured extended-rename actor also failed and was not installed as a fix. Original Store preservation failures remain; Windows stable coverage adds three unwaived timeouts/one cleanup EBUSY. All six native builds and actual UI steps succeeded, not whole-native, journal, editor-Safe-API or product acceptance. See [runtime evidence and limits](docs/reports/T-029-native-runtime-checkpoint-20261204.md) and [six-operation results/Windows boundary](docs/reports/T-029-native-operation-runtime-20261204.md).
 
